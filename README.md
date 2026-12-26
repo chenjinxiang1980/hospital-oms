@@ -1,226 +1,286 @@
-# mlps-oms · 网络安全等级保护（等保）运维管理系统
+# hospital-oms 医院信息科运维管理系统
 
-面向医院、政府与企事业单位**内网**的网络安全等级保护（等保）运维管理平台。系统覆盖定级备案、测评整改、资产台账、漏洞管理、安全事件、网络与边界、采购全流程管理（招采分离）与预算及采购（预算编制、采购物资字典）、工单中心与绩效、值班排班、安全设备接入、制度整改、日常运维记录全流程，内置 JL-3 系列运维表单引擎，支持 Word/PDF/OFD 导出与印章管理；应急演练子系统作为子模块保留。
+![版本](https://img.shields.io/badge/Version-1.6.0-blue) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8) ![License](https://img.shields.io/badge/License-MIT-green)
 
-> **闭源声明**：本仓库自 2026-12-03 起闭源，不再公开任何源码、数据库迁移、Dockerfile、构建脚本与部署密钥。仓库仅维护系统说明、部署与运维文档、`deploy/` 下的一键安装与升级脚本，以及 Wiki。系统以预构建 Docker 镜像交付，源码与著作权归作者所有。
+医院信息科运维管理系统（hospital-oms，镜像仓库沿用 `mlps-oms`，前身为"网络安全等级保护运维管理系统"/"应急演练系统"），是面向医院信息科的**一体化日常运维管理平台**，采用"**一库两壳**"形态：
 
----
+- **信息科运维主系统**：覆盖等保合规（定级备案、测评整改）、工单与绩效、安全设备告警、漏洞与渗透、网络与边界、资产与供应商、预算及采购、项目全流程管理、值班排班、制度表单、印章用印、报表导出、本系统审计、应急代行、运维知识库与 AI 助手等全流程运维业务；
+- **内嵌应急演练子系统**：完整的应急演练组织、执行、评分、取证、复盘与大屏展示能力，通过登录后的"进入应急演练"入口按身份切换进入，演练记录表单（JL-3-28/29/30）已回挂主系统表单引擎；
+- **AI 智能助手**：任意页面 `Ctrl+K` 全局入口，混合检索（知识库词条 + 已闭环工单）结合外部模型问答，支持 SSE 流式回答、多轮追问、引用跳转、实时数据只读查询（按 RBAC 与数据范围裁剪并写审计）、工单 AI 处置助手与告警 AI 解读；模型由外部 Ollama / OpenAI 兼容服务提供，本系统不内置模型。
 
-## 系统演示
+> **闭源说明**：本仓库仅发布 README、Wiki 与发布说明，源码与部署脚本不对外公开；镜像从 GHCR / 华为云 SWR 获取。技术标识（数据库名 `drill_system`、表前缀 `gp_`、接口前缀 `/api/mlps`、镜像仓库 `mlps-oms` / `mlps-oms-worker`、容器名 `mlps-oms-app` 等）保持不变，避免影响现网。
 
-![系统演示：定级备案、资产与漏洞、安全事件、网络与边界、应急演练在同一平台完成](docs/images/system-demo-1.3.6.png)
+## 技术架构
 
-演示画面使用虚构数据，不含真实单位、账号或内网信息。
-
----
-
-## 版本与交付
-
-- **当前版本：1.5.0**（2026-12-18 发布）。
-- 交付镜像（SWR 与 GHCR 均已推送 1.5.0）：
-  - 华为云 SWR：`swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms:1.5.0`
-  - GHCR：`ghcr.io/chenjinxiang1980/mlps-oms:1.5.0`
-  - 漏洞扫描 worker：`swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms-worker:1.0.37`、`ghcr.io/chenjinxiang1980/mlps-oms-worker:1.0.37`（两个仓库同步发布）。
-- 交付形态：预构建 Docker 镜像（Go 单体服务 + MySQL 8.0），前端静态资源由服务端直接托管。
-- 使用方**不需要** Go、Node.js/npm，也**不需要**源码或构建工具链。
-- 镜像 digest（amd64 manifest，GHCR/SWR 一致）：应用 `sha256:822f2d71a93cdf374f0ae4e2b43e32f892c09f7f40c14aae92868c1487853202`；worker `sha256:86e5cbe112f062d75f75175d638dda81fd8046328ec1950c253ff08dbf75536e`。
-- 仓库内可拉取的最新稳定版即 **1.5.0**，上一公开稳定版为 1.4.10；1.4.4 – 1.4.9 等中间版本未单独推送镜像。
-
-### 1.5.0 主要变更
-
-**1. 采购全流程管理（原项目全流程工作台，招采分离，全新上线）**
-
-- **一单两阶段**：OA 申请接收后先做「预登记」，OA 审批完成后在同一张工单上转「正式工单」，工单编号与预算占用连续保留，不新建第二张单；预登记可继续补传 OA 附件与需求明细。
-- **金额阶梯（阈值 2 万 / 5 万 / 20 万，均含本数）**：
-  - 不足 2 万元：信息中心直接采购（询价或政采云下单），无强制会议；
-  - 2 万（含）–5 万元：院长办公会同意后移交采购办，须上传院长办公会纪要；
-  - 5 万（含）–20 万元：还须经院党委会，纪要按「院长办公会 → 院党委会」顺序上传；
-  - 20 万元（含）以上：先向分管领导汇报（线下提示项），再依次经信息化建设与管理委员会、院长办公会、院党委会，三类纪要按顺序上传，同级会议重新审议以新轮次留存、不覆盖旧纪要。
-  - 边界示例：19,999.99 元直接采购；20,000.00 元触发院长办公会；49,999.99 元不强制党委会；50,000.00 元必须党委会纪要；199,999.99 元不触发委员会；200,000.00 元必须委员会纪要。三档阈值与公开调研阈值均可在基础设置中配置并留痕。
-- **公开调研硬条件**：申请金额达到 20 万元及以上时，无论参数是否明确都必须公开调研，并在进入采购前上传 **OA 公告发布截图**与**市场调研报告**；未达阈值的调研由信息中心在线下完成。
-- **移交采购办**：组长按本单资料选择性勾选生成移交资料包（OA 申请、采购参数、调研材料、单一来源说明、超预算材料、各层会议纪要等），不要求每次固定全量导出；缺件可补传后重新组包，每次导出生成独立包版本，记录文件清单、文件哈希、导出人、导出时间与次数，已移交版本不会被后续补传静默覆盖。
-- **合同与项目**：合同审批表必须上传且必须包含在正式报账资料包中；**合同签订后才建立唯一项目**并关联工单、合同与供应商（取消「受理即自动建项」）；一张工单仅对应一个供应商/项目，**多供应商分别建单**；预算占用分「预登记在途占用 → 合同金额执行」两段，验收、发票与付款不重复累计预算执行。
-- **报账包分次导出**：支持按预付款、进度款、验收款、质保尾款等付款节点或项目进度，针对单个项目多次选择性勾选资料生成报账包（ZIP 原文件 + 带签字位的 Excel 清单）；同一文件可被多个包引用但每包保存独立快照，导出动作全部留痕，财务退件可登记原因并重新导出新版本。
-- **验收与资产/台账联动**：取消独立「到货确认」，以验收资料与验收结论驱动项目状态；验收通过后，**1,000 元及以上**的物资、软件、服务按验收明细生成资产卡，低于 1,000 元的低值耗材仅保留验收明细；**网络与安全设备**验收后回链网络设备台账与加密账号台账；按需求行幂等复用，复验不重复开卡。
-
-**2. 预算编制与采购物资字典**
-
-- 内置**采购物资字典 95 条**，按一/二/三级分类组织；编制预算时既可从字典选择，也可自行填报字典外物资。
-- 选中字典物资后**自动带出规格型号、单位与单价，只需填写数量**，行金额（单价 × 数量）与预算合计自动计算；自行填报行可手工填写全部字段。
-- 支持预算模板**导出与导入**：模板含标题行（A1:J1 合并），**B2** 为填报科室下拉（数据源为科室字典）、**D2** 填写联系人、**E2:G2** 为联系电话、**H2:J2** 为预算合计公式；第 3 行为表头，**数据从第 4 行开始**，预置 40 个填报行（第 4–43 行），下拉与公式延伸至第 202 行；导入时优先按「三级分类 + 物资名称」核对字典，字典外物资按填报值导入。
-- 基础设置中采购物资字典的**分类编码与排序码自动生成**，科室、分类、物资、供应商等选择项统一支持**名称 / 拼音简码 / 编码检索**，并保存名称与编码快照，字典改名不影响历史单据展示。
-
-**3. 预登记物资明细**
-
-- 预登记支持逐行登记物资名称、规格型号、数量、单位与单价；**小计 = 单价 × 数量**并允许手工修正，各行小计合计实时回填表单预估预算；保存后工单详情完整回显规格、数量、单位、单价与小计。
-
-**4. 工作台体验与应急演练**
-
-- 登录页功能卡片调整为 **15 张**，按分组响应式排列（窄屏自动折行）。
-- 工单列表按状态（受理、处理、暂停、待确认、完成、归档、取消等）与**处置时间倒序**排列，待处置工单优先可见。
-- 应急演练支持**时序回放**：校验活动项目，按项目与实际发生时间恢复时间线与 24 个节点时序，支持记录号直达。
-- **导调过程对话生成**：按演练真实节点、任务、操作人、完成时间及表单值自动生成导调过程对话，按项目、频道、来源键幂等写入并隔离院外字段。
-
-升级到 1.5.0 从 1.4.10 起携带 `0264`–`0267` 共 **4 条**数据库迁移（采购物资字典、采购全流程管理重建、导调对话来源列、需求工单明细），均含 DDL，升级前必须备份。
-
-### 1.4.x 能力回顾
-
-- 工单暂停时间不计入处理时长、绩效按有效时长结算与手工调整；安全设备告警聚合左右分栏、处置状态筛选、批量转单与批量加白（观察白名单）。
-- 值班排班与按班派单、SIP-Logger 平台告警采集、JL-3-04 陪同人按部门授权、表单连续签署提示、附件压缩上传、扫描日志与 nuclei 3.11.1。
-
----
-
-## 部署方式
-
-### 前置条件
-
-| 项 | 要求 |
-|---|---|
-| 系统 | x86_64 Linux；优先 openEuler 24.03 LTS-SP1（实机验证），统信 UOS Server 20 兼容可选 |
-| 权限 | root（`sudo`） |
-| 容器 | Docker Engine 20.10+ 与 Compose v2（`docker compose`）；未安装时在线路径会尝试自动安装 |
-| 内存 | ≥ 2 GB |
-| 磁盘 | 安装目录所在分区 ≥ 3 GB 可用（建议 ≥ 5 GB）；离线场景另需两个镜像 tar（约 450 MB） |
-| 端口 | 8090（应用）空闲；514/udp（如启用 Syslog 接收）；3306 仅绑定 127.0.0.1；启用 TLS 时 8443 |
-| 目录 | 默认安装到 `/opt/mlps-oms`；自定义 `--install-dir` 时父目录必须已存在 |
-| 网络 | 在线路径需可达华为云 SWR 或 GHCR；离线路径不需要外网 |
-
-### 路径一：在线安装（推荐）
-
-国内网络（Gitee 下载脚本 + 华为云 SWR）：
-
-```bash
-sudo mkdir -p /opt/mlps-oms-installer
-cd /opt/mlps-oms-installer
-sudo curl -fsSL -o install.sh \
-  https://gitee.com/habeas/mlps-oms/raw/main/deploy/install/install.sh
-sudo bash install.sh --image-source swr
+```
+┌─────────────────────────────────────────────────────────┐
+│  前端（纯静态，无构建，打进镜像）                          │
+│  mlps-shell.js  主系统 App Shell（服务端菜单/权限位）      │
+│  mlps-pages.js + mlps-*.js  信息科运维主系统页面族         │
+│  mlps-home-dashboard.js  首页功能总览（16 个功能分区）     │
+│  app.js + api.js  演练子系统外壳（内嵌）                  │
+└────────────────────────┬────────────────────────────────┘
+                         │ REST /api/*（JWT + RBAC）
+┌────────────────────────┴────────────────────────────────┐
+│  后端 Go 1.27 + Gin（单体，约 900 条路由注册）             │
+│  internal/router   路由与全局中间件（CSP/HSTS/限流/审计） │
+│  internal/mlps     主系统业务（工单/预算采购/项目全流程/   │
+│                    资产/漏洞/事件/网络/表单/印章/WAF/SIP/  │
+│                    值班/AI 助手…）                         │
+│  internal/auth     JWT/会话/scrypt/模块权限矩阵           │
+│  internal/authz    统一授权灰度（code/shadow/table）      │
+│  internal/audit    防篡改审计（哈希链+Syslog+周期报告）   │
+│  internal/netacl   基于真实 TCP 对端的 IP/CIDR 白名单     │
+├─────────────────────────────────────────────────────────┤
+│  MySQL 8.0（210 个迁移版本 / 296 个 SQL 文件，末条 0275） │
+└─────────────────────────────────────────────────────────┘
+   旁路组件：vuln-scan-worker 扫描容器（nuclei 3.11.1）
+   外部接入：雷池 WAF API 轮询、深信服 SIP Syslog（UDP/TCP:514）、
+             SIP-Logger 日志审计拉取、Ollama / OpenAI 兼容模型服务
 ```
 
-国外网络（GitHub 下载脚本 + GHCR）：
+**技术栈**：Go 1.27 / Gin / MySQL 8.0 / 原生 JavaScript（无前端构建） / Docker Compose
 
-```bash
-sudo mkdir -p /opt/mlps-oms-installer
-cd /opt/mlps-oms-installer
-sudo curl -fsSL -o install.sh \
-  https://raw.githubusercontent.com/chenjinxiang1980/mlps-oms/main/deploy/install/install.sh
-sudo bash install.sh --image-source ghcr
+## 功能模块
+
+### 首页总览
+- **系统首页**（`mlps-home.html` + `mlps-home-dashboard.js`）：按等保、工单、告警、漏洞、网络、资产、预算采购、项目全流程、应急演练、知识库与 AI 等 16 个功能分区展示现状，复用现有只读接口并按权限裁剪；登录后默认进入首页。
+
+### 等保合规
+- **定级对象管理**：系统定级、定级报告与备案表（表一~表六）生成
+- **备案管理**：备案申请、备案材料上传、备案状态跟踪
+- **测评管理**：测评项目、测评问题清单、代评估与整改闭环
+
+### 资产与供应链
+- **资产台账**：设备/系统资产登记、分类管理、凭据管理（凭据明文查看按部门控制，仅计算机信息中心）
+- **供应商管理**：供应商档案、联系人、合同、供应商人员与评价
+- **存储介质管理**、外来人员进机房审批（JL-3-04 系列）
+
+### 漏洞与渗透
+- **漏洞扫描**：扫描任务、扫描目标、扫描授权、扫描调度、独立扫描容器（nuclei 3.11.1）
+- **漏洞台账**：漏洞登记、复扫、SLA 策略、扫描器状态
+- **整改工单**：漏洞转整改工单闭环
+
+### 安全事件与安全设备告警
+- **事件台账**：安全事件登记、处置进度、关联资产、升级、SLA
+- **对外报送**：事件对外上报、处置反馈单（incident_report 模块）
+- **事件统计**：多维统计分析
+- **安全设备接入**：雷池 WAF API 轮询（默认 5 分钟）、深信服 SIP Syslog（UDP/TCP 常驻监听，默认 :514，只信任报文源地址 + CIDR 白名单）、SIP-Logger 日志审计登录拉取 + Token 续期
+- **安全设备告警**：IP 索引去重聚合、处置状态筛选、批量转工单、批量加白（观察白名单）、告警 AI 解读与工单草稿确认
+
+### 网络与边界
+- **网络对象台账**：设备、VLAN、安全域、子网
+- **拓扑管理**：拓扑图（节点/链路/版本）
+- **策略变更**：变更工单、审批、执行、核验、事件
+- **策略核查**与**远程接入**：接入申请、会话记录调取
+
+### 预算及采购
+- **预算管理**：预算编制（预算理由必填）、预算科室字典、预算看板、明细数量、按一级/二级分类汇总导出
+- **预算调整**：直接调增调减并记录金额、笔数、原因、操作人与历史，状态按累计净额显示调增/调减
+- **采购全流程管理**：需求工单 → 市场调研 → 立项 → 采购协同（采购办专用入口）→ 到货 → 验收 → 付款 → 质保预警
+
+### 项目全流程管理（PM 全生命周期）
+- **项目全流程管理**统一入口（`mlps-pm-lc-hub.html`）：建设项目台账、项目详情、报批台账、档案库、质保运维、提醒中心、后评价与供应商绩效、验收付款台账、项目协同视图（采购办/财务/供应商）、供应商只读 token 页
+- 覆盖需求、调研、立项、采购、合同、到货、验收、付款、质保、运维移交、后评价与档案续期/销毁全流程；定时调度生成站内提醒并去重
+
+### 工单中心
+- **运维工单**：台账、流转、附件（支持压缩上传）、SQL 附件、协作者长文本、排序与筛选、AI 处置助手（建议/相似工单/处置草稿，仅填入表单不直接改单）
+- **问题分类**：分类字典维护、使用次数统计与下拉按次数倒序（新建 +1、软删除 -1、安全设备告警自动建单 +1）
+- **外部上报**：`ticket-report.html` 外部终端免登录上报（token 鉴权 + 截屏），可 iframe 嵌入；外部上报页按报单电脑 IP 列出待确认/待评价工单
+- **工作量与绩效**：绩效核算、手工调整、暂停计时口径、排序筛选
+- **值班排班**：排班、班次、节假日、按班派单
+
+### 运维知识库与 AI 助手
+- **知识库**：海量内置语料、词条检索、自建词条、审核入库（itlead 唯一审批岗）、分类管理、附件、知识治理看板
+- **AI 助手**：模型接入层（Ollama / OpenAI 兼容）、混合 RAG（已发布词条 + 已闭环工单，关键词 + 向量 RRF 融合）、SSE 流式回答、长会话上下文压缩、实时数据只读查询、RBAC 与数据范围过滤、凭据/密钥/手机号脱敏、问答会话与引用落库；模型不可用时自动降级为关键词检索
+- **配置**：系统设置 → AI 助手配置（模型地址/模型名/超时/并发/开关/检索参数），仅平台管理员与计算机信息中心负责人可改并写审计
+
+### 制度表单引擎
+- JL-3-01～34 制度表单族、表单定义/版本/菜单库表驱动、连续签署提示、角色身份、步骤角色映射、签名与用印、填报记录与漏填统计
+
+### 印章与用印
+- 印章档案、用印申请、PDF/OFD 盖章（口令保护）、签名图片管理
+
+### 报表与导出
+- 报表统计、导出任务（`gp_export_job`）、Word/PDF/OFD/XLSX 导出、校验码回查、各业务大屏
+
+### 系统设置
+- **统一入口**（`mlps-settings-hub.html`，仅平台管理员可见）：角色授权矩阵、数据分类分级台账、表单角色使用权限、工单绩效规则、AI 助手配置、安全设备接入、工单问题分类、业务系统设备对应、印章管理、知识库分类、预算基础设置、值班排班、通知与备份
+
+### 系统治理
+- **本系统审计**：防篡改审计日志（哈希链、只追加、默认不自动清理）、审计异常告警与周期报告（auditor 专属页面）
+- **应急代行**：平台管理员封存 + 限时 break-glass 授权（重验口令、填事由、默认 30 分钟、留审计、事后复核）
+- **三权分立**：平台管理员/系统管理员/审计管理员相互制衡
+- **统一授权灰度**（`sys_role_permission`，可切换表驱动模式）
+- **备份恢复**：AES-256-GCM 加密备份、恢复第二复核人
+- **登录安全**：验证码、失败锁定、初始口令一次性打印
+
+### 应急演练子系统（内嵌）
+- 演练项目、场景剧本库、脚本节点、角色工作台、导调中心、态势总看板、监视大屏、时序回放、复盘评估、台账统计、取证归档、演练报告、预案知识库
+- 演练记录表单 JL-3-28/29/30 走主系统表单引擎；旧版 `gp.html`/`dictionary.html` 已下线为占位跳转
+
+## 目录结构
+
+```
+hospital-oms/                # 仓库名；镜像仓库与容器名沿用 mlps-oms
+├── server/                  # 后端 Go 源码
+│   ├── main.go              # 服务入口（配置→DB→授权→路由→后台任务群）
+│   ├── internal/
+│   │   ├── router/          # 路由组装与全局中间件（约 900 条路由注册）
+│   │   ├── mlps/            # 主系统业务模块（扁平文件 + forms/ 定义）
+│   │   ├── auth/            # JWT/会话/密码策略/模块权限矩阵
+│   │   ├── authz/           # 统一授权灰度（code/shadow/table 三模式）
+│   │   ├── audit/           # 防篡改审计（哈希链）与治理洞察
+│   │   ├── handler/         # HTTP 处理器（认证/系统/备份/演练/上传）
+│   │   ├── middleware/      # 安全头/CSP/限流/上传校验/日期兜底
+│   │   ├── netacl/          # IP/CIDR 白名单（基于真实 TCP 对端）
+│   │   ├── config/          # 环境变量 + .env 加载
+│   │   ├── db/              # MySQL 连接封装
+│   │   ├── util/            # JSON 响应与工具函数
+│   │   └── version/         # 全系统唯一版本号（ldflags 注入）
+│   └── cmd/                 # 工具入口（migrate/seed/upgrade/vuln-scan-worker/
+│                            #   sip-poll-once/verify_* 等）
+├── public/                  # 前端静态资源（打进镜像）
+│   ├── mlps-shell.js        # 主系统 App Shell（令牌/菜单/权限位/通用组件）
+│   ├── mlps-pages.js        # 主系统页面渲染与全站字典
+│   ├── mlps-home-dashboard.js  # 首页功能总览（16 个分区）
+│   ├── mlps-*.js / *.html   # 各业务页面族
+│   ├── app.js / api.js      # 演练子系统外壳与 API 客户端（内嵌）
+│   ├── index.html           # 统一登录页
+│   └── screen.html          # 演练监视大屏
+├── migrations/              # 数据库迁移（210 up + 86 down = 296 文件，
+│                            #   0001_init → 0275_pm_budget_adjust）
+├── deploy/
+│   ├── docker-compose.yml   # 容器编排
+│   ├── docker-dist/         # 生产镜像构建（Dockerfile/entrypoint/中文字体）
+│   ├── install/             # install.sh 一键安装 + 基线快照 + pack-offline.sh
+│   ├── upgrade/             # upgrade.sh + manifest.json 升级链
+│   ├── vuln-scan-worker/    # 独立漏洞扫描 worker 容器
+│   ├── linux/               # 裸机方案（systemd/Caddy/nginx）
+│   └── release/             # 发版脚本
+├── scripts/                 # 开发构建/验证/运维脚本（build.ps1、docker-up 等）
+├── docs/                    # 开发文档（安全指南、升级记录、审查报告等）
+├── wiki/                    # Wiki 页面源文件
+├── VERSION                  # 版本文件（当前 1.6.0）
+└── docker-compose.yml       # 根编排入口
 ```
 
-- 1.5.0 镜像同时发布在华为云 SWR 与 GHCR；国内推荐 SWR，国外可走 GHCR。
-- `install.sh` 按远端注册表 tag **自动发现最新稳定版**（过滤 `-fix`/`-rc`/`-test` 等后缀，当前解析结果即 **1.5.0**），也可用 `--version` 显式指定；远端查询失败时回退脚本内嵌版本，不会因此中断安装。
-- `install.sh` 已内嵌基线快照，无需额外下载 baseline 文件；安装日志会打印目标版本与内嵌基线。
-- 安装顺序为：启动 MySQL → 恢复基线快照 → 启动应用（应用入口先执行数据库迁移，再启动服务）→ 校验 `/api/health` 返回 `1.5.0`。
-- 离线安装使用 `--image-source local`（等价于 `--mode offline`），详见下文。
-- `bash install.sh --help` 可查看全部参数。
+## 角色体系
 
-### 路径二：离线安装（内网首选）
+系统内置 12 个基础角色（与 roles 表一致，定义于 `server/internal/auth/rbac.go`），后续迁移追加岗位角色（采购办 `procurement`、院办 `office`、检验/法务/保险等科室角色）与用户自定义角色（数据安全管理员 `role_mvnaewi63am`）：
 
-在可联网的机器上导出 1.5.0 镜像，再与 `install.sh` 放入目标机同一目录：
+- **院内**：平台管理员（platformadmin）、院应急指挥部（commander）、计算机信息中心负责人（itlead）、信息中心值班（duty）、网络安全管理员（netsec）、系统管理员（sysadmin）、分管院长（vicepresident）、医务科负责人（medlead）、临床科室（clinical）
+- **院外**（仅可查看上报材料）：卫健局（healthbureau）、网信办（cac）、公安网安（cyberpolice）
 
-```bash
-docker pull swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms:1.5.0
-docker tag  swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms:1.5.0 mlps-oms:1.5.0
-docker save mlps-oms:1.5.0 | gzip -1 > mlps-oms-1.5.0.tar.gz
+主系统侧采用**模块 × 动作**权限矩阵（17 个模块、read/create/update/delete/approve/export 动作位），菜单与权限位由服务端 `/api/mlps/nav` 按角色裁剪下发，前端不硬编码角色权限；AI 助手的检索与实时查询同样按模块权限与数据范围裁剪。详见 [权限矩阵](https://gitee.com/habeas/hospital-oms/wiki/Permissions)。
 
-docker pull mysql:8.0
-docker save mysql:8.0 | gzip -1 > mysql-8.0.tar.gz
-```
+## 快速开始
 
-目标机目录只需以下文件：
+### 环境要求
+
+- Docker 与 Docker Compose（Compose v2.20+）
+- MySQL 8.0（使用 Docker 部署时不需要单独安装）
+
+### 离线安装（内网环境推荐）
+
+将目标机目录置为（安装目录默认 `/opt/hospital-oms`）：
 
 ```text
 install.sh
-mlps-oms-1.5.0.tar.gz
+mlps-oms-1.6.0.tar.gz
 mysql-8.0.tar.gz
 ```
+
+执行安装：
 
 ```bash
 sudo bash install.sh --mode offline
 ```
 
-- 安装器自动发现同目录 `mlps-oms-*.tar.gz` 与 `mysql-8.0.tar.gz`，默认按 **1.5.0** 安装；也可用 `--version 1.5.0` 显式指定。
-- 目标机未安装 Docker 时，请先安装 Docker Engine 与 Compose v2，或使用发布方提供的离线 RPM 包。
-- 内网环境不需要访问任何外部镜像仓库。
+安装器会自动完成：前置检查 → 检查/安装 Docker 与 Compose → 导入镜像 → 生成随机强口令 `.env`（权限 600）→ 启动 MySQL → **恢复基线快照**（全新安装不重放迁移链）→ 启动应用并健康检查 → 打印访问地址与一次性初始口令。
 
-### 安装后
+> 基线快照已内嵌在 `install.sh` 中；`bash install.sh --help` 末尾会打印内嵌版本与 SHA256。`install.sh` 与升级脚本随交付渠道提供，不在公开仓库中。
 
-- 浏览器访问 `http://<服务器IP>:8090`。
-- 健康检查：`curl -fsS http://<服务器IP>:8090/api/health`，应返回 `"version":"1.5.0"`。
-- 初始管理员账号与一次性口令由安装器生成，安装结束时**只打印一次**，并写入安装目录下的 `.env`（权限 600）。首次登录必须立即修改口令。
-- 重装与升级：安装目录已存在时安装器会拒绝覆盖；升级请使用 `deploy/upgrade/upgrade.sh`，详见[升级指南](docs/upgrade.md)。
-
----
-
-## 升级与回滚
-
-升级到 1.5.0：
+### 在线安装（可联网环境）
 
 ```bash
-# 查看当前版本
-sudo bash deploy/upgrade/upgrade.sh --status --dir /opt/mlps-oms
-
-# 预演，不做任何变更
-sudo bash deploy/upgrade/upgrade.sh --to 1.5.0 --dry-run --dir /opt/mlps-oms
-
-# 正式升级：自动备份 → 数据库迁移 → 切换镜像 → 重建应用 → 健康检查；失败自动回滚
-sudo bash deploy/upgrade/upgrade.sh --to 1.5.0 --dir /opt/mlps-oms
+sudo bash install.sh --image-source swr   # 国内推荐
+sudo bash install.sh --image-source ghcr  # 国外网络
 ```
 
-- 升级顺序与安装一致：**先迁移、再启动**。工具先校验版本链与目标镜像，再对整库做加密备份并做恢复演练，然后用目标镜像内置迁移器执行数据库升级，迁移成功后切换镜像并重建容器，最后校验健康检查。
-- 升级前自动生成整库加密备份并做恢复演练，备份保存在 `<部署目录>/backups/upgrade-<from>-to-1.5.0-<时间戳>/`，包含 `db.sql.gz`、`compose.bak` 与 `SHA256SUMS`。
-- 运行状态与日志分别写入 `<部署目录>/.upgrade-runs/` 与 `<部署目录>/logs/`。
-- 迁移、镜像切换或健康检查失败时，工具自动回滚到升级前镜像并整库恢复；自动回滚失败时，日志会打印手工恢复步骤（备份目录、`compose.bak`、整库恢复与旧版启动命令）。
-- 升级后校验：`/api/health` 返回 `1.5.0`，容器全部 healthy，登录与关键台账正常。
-- 完整的升级矩阵、离线升级与人工回滚步骤见[升级指南](docs/upgrade.md)。
+安装完成后访问 `http://<服务器IP>:8090`，初始账号 `admin` / `platformadmin`，一次性口令仅打印一次并写入 `/opt/hospital-oms/.env`；**首次登录必须立即改密**。
 
-> 1.5.0 从 1.4.10 升级携带 4 条数据库迁移（`0264`–`0267`，含 DDL，**不可**只回滚镜像），回滚必须使用升级前整库备份。
+### 升级
 
----
+容器部署统一使用 `deploy/upgrade/upgrade.sh`（备份 → 迁移 → 拉镜像 → 重建 app → 健康校验，失败自动回滚）。升级链与镜像 digest 见 `deploy/upgrade/manifest.json`（当前登记至 **1.6.0**，完整链路 1.0.0 → 1.6.0；1.6.0 镜像已推送 GHCR / 华为云 SWR，1.5.0 与 1.4.10 已推送，1.5.1–1.5.9 为本地构建发布）。
 
-## 镜像获取
+## 环境变量
 
-| 仓库 | 镜像地址 |
-|---|---|
-| 华为云 SWR（国内推荐） | `swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms:1.5.0` |
-| GitHub GHCR | `ghcr.io/chenjinxiang1980/mlps-oms:1.5.0` |
-| 漏洞扫描 worker | `swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms-worker:1.0.37` / `ghcr.io/chenjinxiang1980/mlps-oms-worker:1.0.37` |
+关键环境变量见 `.env.example`，应用启动时自动读取 `.env`。主要分组：
 
-- 两处应用镜像均为 amd64 manifest，digest 一致：`sha256:822f2d71...`；worker digest `sha256:86e5cbe1...`。
-- 镜像本身不含任何凭据，数据库口令、JWT/SESSION 密钥、备份口令均由安装器随机生成。
-- 离线场景可 `docker save` 导出为 tar，在目标机 `docker load` 或交给安装器自动导入。
-- 具体说明见[镜像说明](docs/docker-image.md)。
+| 分组 | 变量 | 说明 |
+|---|---|---|
+| 数据库 | `DB_*` | 连接、TLS、CA；数据库名固定 `drill_system` |
+| 认证 | `JWT_SECRET`、`JWT_TTL`、`SESSION_SECRET` | JWT 与会话 |
+| 登录防护 | `LOGIN_MAX_FAILURES`、`LOGIN_LOCK_MINUTES`、`CAPTCHA_ENABLED`、`CAPTCHA_TTL` | 失败锁定与验证码 |
+| 加密 | `MLPS_ACCOUNT_PWD_KEY`（资产账号口令）、`BACKUP_PASSPHRASE`（备份加密）、`AI_MODEL_KEY`（可选，模型 API Key 加密密钥） | 缺失时拒绝写入/启动 |
+| TLS | `TLS_ENABLED`、`HTTPS_CERT_FILE`、`HTTP_REDIRECT_TO_HTTPS`、`ALLOW_INSECURE_HTTP` | 生产默认建议开启 |
+| 网络 | `ALLOW_ORIGINS`、`TRUSTED_PROXIES`、`TRUST_PROXY_FORWARDED`、`PROXY_TRUST_TOKEN` | 反代信任链 |
+| 审计 | `AUDIT_RETENTION_DAYS`、`AUDIT_PRUNE_DSN`、`AUDIT_PRUNE_APPROVED_BY`、`AUDIT_SYSLOG_ADDR` | 默认不自动清理 |
+| WAF | `WAF_ENABLED`、`WAF_API_BASE`、`WAF_API_TOKEN` 等 | 雷池 WAF 接入 |
+| SIP | `SIP_*`、`SIP_SYSLOG_*`（UDP/TCP :514）、`SIP_LOGGER_*` | 深信服态势感知接入 |
+| AI 助手 | `AI_MODEL_KEY`；模型地址/模型名/超时/并发/检索参数在系统设置 → AI 助手配置页维护（`settings` 表 `ai.config`） | 外部 Ollama / OpenAI 兼容服务 |
+| 限流 | `RATE_LIMIT_GLOBAL`、`RATE_LIMIT_AUTH`、`RATE_LIMIT_SCREEN` | 全局/认证/大屏 |
 
----
+> 完整说明与默认值见 [wiki/配置项](https://gitee.com/habeas/hospital-oms/wiki/Configuration)。
 
-## 仓库内容
+## 安全特性
 
-本仓库仅维护以下内容，不包含源码、Dockerfile、构建脚本或数据库迁移文件：
+- 登录验证码、失败锁定、一次性初始口令、首登强制改密
+- 密码 scrypt 哈希、JWT + sessions 表双令牌、角色切换审计
+- 防篡改审计日志：SHA256 哈希链、只追加、默认不自动清理、可选 Syslog 外发
+- 三权分立 + 应急限时代行（break-glass），恢复操作需第二复核人
+- 上传安全：magic 校验、可选杀毒、隔离清理；媒体文件鉴权访问
+- CSP 启动时按页面内联脚本计算 sha256（不用 unsafe-inline）、HSTS、BodyLimit
+- IP/CIDR 白名单基于真实 TCP 对端判定，不信任 `X-Forwarded-For`
+- 备份 AES-256-GCM（PBKDF2 派生），口令缺失拒绝启动
+- AI 助手：按 RBAC 与数据范围裁剪，凭据/密钥/手机号脱敏，引用与问答落库留痕
 
-```text
-README.md
-LICENSE
-docs/                      # 安装、升级、运维、镜像说明
-deploy/install/            # 一键安装脚本
-deploy/upgrade/            # 升级工具与版本清单
-deploy/linux/              # nginx / Caddy 反向代理样例
-wiki/                      # Wiki 源文件（同步到 GitHub / Gitee Wiki）
-```
+## 文档导航
 
----
+| 文档 | 说明 |
+|------|------|
+| [项目首页](https://gitee.com/habeas/hospital-oms/wiki/Home) | 系统定位、功能概览、版本演进 |
+| [模块说明](https://gitee.com/habeas/hospital-oms/wiki/Modules) | 各业务模块操作口径 |
+| [权限矩阵](https://gitee.com/habeas/hospital-oms/wiki/Permissions) | 角色与模块权限明细 |
+| [安装指南](https://gitee.com/habeas/hospital-oms/wiki/Installation) | 在线/离线安装步骤 |
+| [升级指南](https://gitee.com/habeas/hospital-oms/wiki/Upgrade) | 升级链、回滚与检查 |
+| [配置项](https://gitee.com/habeas/hospital-oms/wiki/Configuration) | 环境变量完整说明 |
+| [备份与恢复](https://gitee.com/habeas/hospital-oms/wiki/Backup-and-Restore) | 加密备份、恢复流程 |
+| [常见问题](https://gitee.com/habeas/hospital-oms/wiki/FAQ) | 安装、升级、使用 FAQ |
+| [评分与剧本口径](https://gitee.com/habeas/hospital-oms/wiki/Scoring-and-Scenarios) | 演练评分规则 |
+| 安全指南 | 部署与运维安全要求（`docs/security-guide.md`，随交付提供） |
+| 从源码构建 | 开发构建与数据库迁移（`docs/build-from-source.md`，随交付提供） |
+| Linux 部署 | systemd / 裸机部署（`docs/linux-deployment.md`，随交付提供） |
 
-## 文档
+## 版本说明
 
-- [一键安装（Docker / openEuler）](docs/install-docker.md)
-- [运维手册（TLS、备份恢复、日常检查）](docs/operations.md)
-- [升级指南（含回滚）](docs/upgrade.md)
-- [镜像说明](docs/docker-image.md)
-- 更多安装、升级、配置与常见问题见 Gitee Wiki：<https://gitee.com/habeas/mlps-oms/wiki>
+当前版本：**v1.6.0**（2026-12 发布）。1.5.x–1.6.x 主要演进：
 
----
+- **1.5.0–1.5.2**：项目需求项落库（0267）；预算编制模板「预算理由」必填并贯通导入→预览→保存明细
+- **1.5.3–1.5.6**：AI 智能助手一期/二期/三期（0268、0272）——模型接入（Ollama / OpenAI 兼容）、混合 RAG、Ctrl+K 全局入口、SSE 流式回答、长会话上下文压缩、实时数据只读查询、工单 AI 处置助手、告警 AI 解读与工单草稿、索引失败退避重试、知识治理看板；业务系统-设备对应（0269）
+- **1.5.7–1.5.8**：项目全生命周期管理一期/二期/三期（0270、0273）——质保与质保问题、运维移交、后评价与供应商绩效、提醒中心与定时调度、验收付款台账、报账汇总包、档案续期与销毁、采购办/财务/供应商协同视图与只读 token 页；工单问题分类迁字典（0271）
+- **1.5.9**：首页改版（16 个功能分区）、登录默认落首页与侧栏默认收缩、导航整合（项目全流程管理 / 系统设置统一入口）、工单问题分类使用次数（0274）、预算调整（0275）
+- **1.6.0**：全系统对外名称统一为「医院信息科运维管理系统」，更新 README/wiki/docs 与部署路径示例（`/opt/hospital-oms`）、仓库地址（`hospital-oms`）；无新增迁移（`schema_migrations` 维持 210 条），无业务逻辑与导航结构变更
 
-## 许可证与使用范围
+> **一库两壳说明**：登录后从主系统菜单"进入应急演练"按身份切换进入演练子系统；演练侧角色与主系统共用 roles/users 表。全新安装恢复基线快照，升级走 `upgrade.sh` 迁移链。
 
-- 本仓库公开的**文档与部署脚本**采用 MIT 许可证，详见 [LICENSE](LICENSE)。
-- **系统源码不再公开**，不随本仓库分发；源码著作权归作者所有。
-- 未经授权，不得对系统进行反向工程、二次分发或用于未授权的商业用途。
+## 支持
+
+- 仓库：GitHub [https://github.com/chenjinxiang1980/hospital-oms](https://github.com/chenjinxiang1980/hospital-oms) / Gitee [https://gitee.com/habeas/hospital-oms](https://gitee.com/habeas/hospital-oms)（仅 README、Wiki 与发布说明）
+- Wiki: [https://gitee.com/habeas/hospital-oms/wikis/Home](https://gitee.com/habeas/hospital-oms/wikis/Home)
+- 镜像源：`swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms`（国内）/ `ghcr.io/chenjinxiang1980/mlps-oms`（国外）；当前版本 tag `1.6.0`
+
+## 许可证
+
+本项目采用 MIT 许可证 - 详见 [LICENSE](LICENSE) 文件
