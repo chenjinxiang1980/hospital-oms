@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# MLPS OMS 一键升级工具（容器部署）
+# 医院信息科运维管理系统 一键升级工具（容器部署）
 #
 #   备份 → 数据库迁移 → 拉取镜像 → 重建 app → 校验；失败自动回滚。
 #
@@ -159,10 +159,14 @@ setup_paths() {
   if [ -n "$DIR_OPT" ]; then
     DEPLOY_DIR="$(cd "$DIR_OPT" 2>/dev/null && pwd)" || {
       printf '部署目录不存在：%s\n' "$DIR_OPT" >&2; exit "$E_PRECHECK"; }
+  elif [ -f "$SCRIPT_DIR/../docker-dist/docker-compose.yml" ]; then
+    DEPLOY_DIR="$(cd "$SCRIPT_DIR/../docker-dist" && pwd)"
   elif [ -f "$PWD/docker-compose.yml" ]; then
     DEPLOY_DIR="$PWD"
   elif [ -f "$SCRIPT_DIR/docker-compose.yml" ]; then
     DEPLOY_DIR="$SCRIPT_DIR"
+  elif [ -f "/opt/hospital-oms/docker-compose.yml" ]; then
+    DEPLOY_DIR="/opt/hospital-oms"
   else
     printf '找不到 docker-compose.yml，请用 --dir 指定部署目录\n' >&2
     exit "$E_PRECHECK"

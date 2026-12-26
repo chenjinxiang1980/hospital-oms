@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-18",
+  "updated_at": "2026-12-26",
   "default_registry": "swr",
   "registries": {
     "ghcr": "ghcr.io/chenjinxiang1980/mlps-oms",
@@ -428,8 +428,153 @@
       "notes": "1.4.10：工单暂停时间口径与告警批量加白（观察白名单）；含 0263 迁移 1 条（DDL）。镜像已推送华为云 SWR（digest 已登记）与 GHCR；1.4.4–1.4.9 未单独推送镜像，升级需本地构建镜像。"
     },
     {
-      "version": "1.5.0",
+      "version": "1.4.11",
       "previous": "1.4.10",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-14",
+      "image": {
+        "tags": ["1.4.11"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 12
+      },
+      "migrations": {
+        "from_exclusive": "0263_observe_whitelist_batch",
+        "through": "0263_observe_whitelist_batch",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 198,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.4.11", "timeout_seconds": 90 },
+      "notes": "1.4.11：工单中心放开「计算机信息中心」作为报单科室；外部上报页按报单电脑 IP 直接列出该 IP 下待确认/待评价工单，科室可现场确认、评价并提交反馈。纯代码版本，无数据库迁移。镜像为发布机构建，未推送镜像仓库。"
+    },
+    {
+      "version": "1.4.12",
+      "previous": "1.4.11",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-15",
+      "image": {
+        "tags": ["1.4.12"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 13
+      },
+      "migrations": {
+        "from_exclusive": "0263_observe_whitelist_batch",
+        "through": "0264_pm_budget_material",
+        "count": 1,
+        "contains_ddl": true,
+        "backward_compatible": false
+      },
+      "schema_migrations_total": 199,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.4.12", "timeout_seconds": 90 },
+      "notes": "1.4.12：预算编制按 2026 年度信息化物资采购清单改造——新增采购物资明细字典（95 条，含单位/规格型号/预算单价，按一/二/三级分类归类），预算编制支持下载填报模板（xlsx）、导入模板预览并按覆盖/追加落库，自动带出规格型号、单位与单价并计算金额；含 0264 迁移 1 条（DDL，可重复执行）。镜像未推送仓库（digest 未知），升级需本地构建镜像。"
+    },
+    {
+      "version": "1.4.13",
+      "previous": "1.4.12",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-15",
+      "image": {
+        "tags": ["1.4.13"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 13
+      },
+      "migrations": {
+        "from_exclusive": "0264_pm_budget_material",
+        "through": "0264_pm_budget_material",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 199,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.4.13", "timeout_seconds": 90 },
+      "notes": "1.4.13：预算编制模板改为分类/物资检索下拉与科室下拉填报——第 2 行固定「填报科室」标签，B2 为科室下拉（来源科室字典），导入从 B2 读取科室并兼容旧模板；模板分类全部开放，无物资字典的分类可手填名称、规格型号、单位与单价，数量与金额照常计算；预算基础设置新增分类时编码与排序码自动生成，上级分类与三级分类支持按名称、拼音简码、编码检索，选中三级分类自动显示对应一、二级分类。纯代码版本，无数据库迁移。镜像未推送仓库（digest 未知），升级需本地构建镜像。"
+    },
+    {
+      "version": "1.4.14",
+      "previous": "1.4.13",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-16",
+      "image": {
+        "tags": ["1.4.14"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 13
+      },
+      "migrations": {
+        "from_exclusive": "0264_pm_budget_material",
+        "through": "0265_pm_flow_rebuild",
+        "count": 1,
+        "contains_ddl": true,
+        "backward_compatible": false
+      },
+      "schema_migrations_total": 200,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.4.14", "timeout_seconds": 90 },
+      "notes": "1.4.14：项目管理按医院采购流程重做——一张工单即采购批次、预登记/正式单同单两阶段、多OA申请与多科室预算、申请金额2万/5万/20万分档及调研跨档暂停、会议纪要、采购办签收退回、合同后唯一建项、合同金额按科室实际使用分摊、选择性移交/报账ZIP与Excel签字清单、验收后资产卡及网络设备/加密账号回链、负责人和分管院长删除审计、全流程前后节点提示。含0265迁移1条（新流程独立表，不覆盖旧PM业务数据）。镜像未推送仓库，本次在发布机本地构建。"
+    },
+    {
+      "version": "1.4.15",
+      "previous": "1.4.14",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-17",
+      "image": {
+        "tags": ["1.4.15"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 13
+      },
+      "migrations": {
+        "from_exclusive": "0265_pm_flow_rebuild",
+        "through": "0266_drill_chat_generated",
+        "count": 1,
+        "contains_ddl": true,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 201,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.4.15", "timeout_seconds": 90 },
+      "notes": "1.4.15：登录页移除系统设置卡片并保持15个分组响应式布局；工单按受理、处理、暂停、待确认、完成、归档、取消等状态及updated_at倒序排列；演练回放校验活动项目、按项目与实际发生时间恢复时间线和24节点时序，支持记录号直达；导调中心按真实节点、任务、操作人、完成时间及表单值生成过程对话，按项目、频道、来源键幂等并隔离院外字段。含0266迁移1条（chat_messages新增可空来源/发生时间列及索引，不回填、不删除历史消息）。镜像未推送仓库，本次构建后在133验收并导入11.63。"
+    },
+    {
+      "version": "1.5.0",
+      "previous": "1.4.15",
       "channel": "stable",
       "best_effort": false,
       "published_at": "2026-12-18",
@@ -454,17 +599,309 @@
         "size_bytes": 338436062
       },
       "migrations": {
-        "from_exclusive": "0263_observe_whitelist_batch",
+        "from_exclusive": "0266_drill_chat_generated",
         "through": "0267_pm_requirement_items",
-        "count": 4,
+        "count": 1,
         "contains_ddl": true,
-        "backward_compatible": false
+        "backward_compatible": true
       },
       "schema_migrations_total": 202,
       "brand_version": "v1.0.0",
       "min_free_bytes": 2147483648,
       "health": { "path": "/api/health", "expect_version": "1.5.0", "timeout_seconds": 90 },
-      "notes": "1.5.0：采购全流程管理（招采分离，原项目全流程工作台）一单两阶段、2万/5万/20万金额阶梯与会议纪要顺序校验、20万以上强制公开调研及公告截图/调研报告、移交包与报账包选择性导出留痕、合同后唯一项目与多供应商分别建单、验收后1000元以上生成资产卡并回链网络/安全设备台账；预算编制内置95条三级采购物资字典与Excel模板导入导出（B2科室下拉、D2联系人、E2:G2电话、H2:J2合计、数据自第4行）；预登记物资明细数量单价小计合计；登录页15张功能卡片、工单按状态与处置时间排序、演练时序回放与导调过程对话生成。含0264–0267迁移4条（采购物资字典、pm_flow重建、导调对话来源列、需求工单明细，均含DDL）。应用镜像与worker 1.0.37已同步推送GHCR/SWR，digest已登记。"
+      "notes": "1.5.0：项目全流程工作台「新建预登记」修复——(1) 物资明细补齐规格型号/数量/单位/单价字段，小计按单价×数量自动计算且可手工修正，各行小计合计实时回填表单预估预算，保存后详情表回显规格/数量/单位/单价/小计；数据落在 flow 原生 gp_pm_flow_line（spec/quantity/unit/apply_amount 列，0265 起已存在），不使用 0267 的 gp_pm_requirement_item（该表服务于旧版独立需求工单页）。(2) 修复预算项目一直「加载中」：前端 budgetCache 首次成功后把 Promise 覆盖为数组，二次加载同 年度|科室 时对数组调用 .then 抛 TypeError 导致收尾不执行，改为始终缓存 Promise 并补失败重试；后端 /api/mlps/pm/budget-options 的科室条件由精确匹配扩展为「精确 OR 模糊」（转义 %/_/\\，精确命中优先），支持「信息中心」检索「计算机信息中心」，前端选中预算项后以预算项 canonical dept 回填科室，保证保存时科室一致性校验通过；名称/分类/规格/编码/拼音检索沿用既有前端过滤与后端 keyword。(3) UI 全流程验收时发现并修复新建预登记提交 404：mlps-pm-flow.js 的 api() 在无 id（新建）时把 URL 拼成 /api/mlps/pm/flow（缺少 /tickets 集合段），POST 命中 404；改为统一拼接 /api/mlps/pm/flow/tickets[/:id]，编辑/动作/附件等既有带 id 调用路径不变；修复后浏览器实测建单 GD-2026-0002 成功、详情回显与预算占用（54−25=29，预算内）正确。本版以完整多阶段 Dockerfile 构建，镜像内 public 与构建源码逐文件 SHA256 一致（138 个文件），取代 1.4.16/1.4.17 仅拷增量静态资源、二进制缺 /api/mlps/pm/flow/* 路由的混合部署；11.63 发布时移除 public-fixed 只读绑定挂载。含 0267 迁移 1 条（gp_pm_requirement_item 旧需求工单明细，可重复执行；已应用则跳过），schema_migrations 共 202 条。worker（漏洞扫描）无代码变更，版本维持 1.0.37。2026-12-18 已从 133 推送并在删除远端标签别名后重新 pull 校验：app 1.5.0 的 GHCR/SWR manifest digest 均为 sha256:822f2d71a93cdf374f0ae4e2b43e32f892c09f7f40c14aae92868c1487853202（本地镜像 ID sha256:01468c50c49677bcf65639f58c28bce5b46f991076451cee7e159a04285fe0e1）；worker 1.0.37 的 GHCR/SWR manifest digest 均为 sha256:86e5cbe112f062d75f75175d638dda81fd8046328ec1950c253ff08dbf75536e（本地镜像 ID sha256:3036a5f62888d3b1b46799c5cc597a1364af40cdc4b45b3f903f936a518dadf8）。"
+    },
+    {
+      "version": "1.5.1",
+      "previous": "1.5.0",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-18",
+      "image": {
+        "tags": ["1.5.1"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 13
+      },
+      "migrations": {
+        "from_exclusive": "0267_pm_requirement_items",
+        "through": "0267_pm_requirement_items",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 202,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.1", "timeout_seconds": 90 },
+      "notes": "1.5.1：导航与文案调整——导航分组「项目及预算」更名为「预算及采购」（登录页功能清单、应急代行目标模块同步）；预算及采购分组菜单顺序调整为预算编制、预算看板、采购全流程管理，原项目全流程工作台更名为采购全流程管理（页面 H1、面包屑、浏览器标题同步），key/path/module/权限不变。纯代码版本，无数据库迁移，schema_migrations 维持 202 条；worker 无变更；镜像未推送 GHCR/SWR，由 133 构建后导入 11.63。"
+    },
+    {
+      "version": "1.5.2",
+      "previous": "1.5.1",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-24",
+      "image": {
+        "tags": ["1.5.2"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0267_pm_requirement_items",
+        "through": "0267_pm_requirement_items",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 202,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.2", "timeout_seconds": 90 },
+      "notes": "1.5.2：预算编制填报模板 J 列由「备注」改为「预算理由」并设为必填（表头红色 * 标识，J4:J202 仍为纯手工文本无下拉）；打通导入解析→预览（新增预算理由列、缺项红色问题「第 N 行缺少预算理由」并阻止该行导入、旧模板兼容提示区）→保存明细→gp_pm_budget_item.remark 的完整链路；预算编制编辑表与手工新增/编辑同步增加「预算理由」输入列，前后端均按数量>0 有效行必填校验，后端对绕过前端的请求同样拦截；旧模板（无预算理由表头/J 列为备注）不阻断，空理由行以兼容标记 reason_legacy 放行并在预览提示补填。复用 0228 已建 remark VARCHAR(500) 字段，无新增迁移，schema_migrations 维持 202 条；worker 无变更；镜像不推送 GHCR/SWR，仅在 133 构建并导入 11.63。"
+    },
+    {
+      "version": "1.5.3",
+      "previous": "1.5.2",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-24",
+      "image": {
+        "tags": ["1.5.3"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0267_pm_requirement_items",
+        "through": "0268_ai_assistant",
+        "count": 1,
+        "contains_ddl": true,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 203,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.3", "timeout_seconds": 90 },
+      "notes": "1.5.3：知识库升级 AI 智能助手（一期）——新增模型接入层（Ollama /api/chat、/api/embed 及 /api/embeddings 兼容，OpenAI 兼容可切换；超时/并发/重试/熔断/降级）、混合 RAG（已发布词条 gp_kb_entry + 已闭环工单及处理时间线；关键词+向量 RRF 融合，MySQL 切块/向量表 gp_ai_*）、知识库页「AI 问答」页签（先回答后引用、支持追问、引用可点击跳转词条/工单）、RBAC 与工单数据范围过滤、凭据/密钥/手机号脱敏、问答会话/引用/反馈落库与保留期清理、模型不可用自动降级为关键词检索；系统设置新增「AI 助手配置」页（仅平台管理员与计算机信息中心负责人可改，改动写审计；模型地址/模型名/超时/并发/开关/检索参数均在页面配置，默认留空，不在本系统安装模型或推理服务）；新增迁移 0268_ai_assistant（7 张 gp_ai_* 表，可重复执行），schema_migrations 共 203 条；worker 无变更；镜像不推送 GHCR/SWR，仅 133 构建实测，11.63 待网络恢复后发布。"
+    }
+,
+    {
+      "version": "1.5.4",
+      "previous": "1.5.3",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-24",
+      "image": {
+        "tags": ["1.5.4"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0268_ai_assistant",
+        "through": "0269_biz_system_device",
+        "count": 1,
+        "contains_ddl": true,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 204,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.4", "timeout_seconds": 90 },
+      "notes": "1.5.4：AI 助手入口与定位调整——原「知识库维护」页内 AI 问答迁为主界面全局入口，任意等保页面按 Ctrl+K 打开命令面板并默认停在「AI 助手」页签（输入即对话、多轮追问与上下文延续、新建会话、引用词条/工单可点击打开、与知识库页「AI 问答」页签共用同一会话体系，原「知识库检索」保留为同面板第二页签；输入框内不抢占 Ctrl+K，Esc 关闭，移动端顶栏按钮可打开；外部单位角色无入口）；AI 角色升级为「医院信息系统软硬件维护专家 + 网络安全专家」，回答统一按影响面判断→排查顺序（设备名与真实 IP）→处置建议（明确为建议非执行动作）→升级条件输出，不实时查询业务数据；新增迁移 0269_biz_system_device（业务系统-设备/前置机对应表，字段含业务系统名、角色、台账引用、IP、排序、备注），系统设置新增「业务系统设备对应」维护入口，AI 按现有模块权限与数据范围过滤台账设备、口令类字段不入提示词；共 204 条迁移；worker 无变更；镜像不推送 GHCR/SWR，仅 133 构建实测。"
+    }
+,
+    {
+      "version": "1.5.5",
+      "previous": "1.5.4",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-25",
+      "image": {
+        "tags": ["1.5.5"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0269_biz_system_device",
+        "through": "0269_biz_system_device",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 204,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.5", "timeout_seconds": 90 },
+      "notes": "1.5.5：修复 Ctrl+K 命令面板「打开知识库」新开窗口丢失登录态落到登录页的问题——等保工作台登录令牌仅保存在当前标签页 sessionStorage，新开窗口无登录态；面板内「打开知识库」按钮及 AI 引用（词条/工单）链接改为当前窗口站内导航，知识库页 AI 问答的工单引用、告警列表工单链接等站内跳转同步统一口径，打开后保持登录且不二次要求登录；无新增迁移（schema_migrations 仍为 204 条），无模型配置变更；worker 无变更；镜像不推送 GHCR/SWR，仅 133 构建实测后发布 11.63。"
+    },
+    {
+      "version": "1.5.6",
+      "previous": "1.5.5",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-25",
+      "image": {
+        "tags": ["1.5.6"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0269_biz_system_device",
+        "through": "0269_biz_system_device",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 204,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.6", "timeout_seconds": 90 },
+      "notes": "1.5.6：AI 问答体验与缺陷修复——①Ctrl+K 命令面板加宽至 min(1080px,92vw) 并适配 390px 窄屏，不横向溢出，页签/输入/Esc/焦点/检索页签行为不变；②AI 回答改用内置本地 Markdown 渲染（标题、列表、加粗、行内代码、围栏代码块、链接、常见表格），无外部 CDN 依赖，先 HTML 转义再解析，拦截 javascript:/data: 等危险 URL，外链加 rel=noopener noreferrer，Ctrl+K 面板与知识库页 AI 问答及关键词降级回答渲染一致；③最终引用统一封顶 5 条（混合检索/关键词降级/知识库页/Ctrl+K），retrieval_top_k=6、retrieval_candidate=40 等召回参数不变；④HTTP/TLS 两处 server.WriteTimeout 由 60s 提升至 240s，覆盖 AI 上游 180s 超时并留写回余量，普通接口读超时等保护不变；⑤连接测试与健康检查新增独立向量端点探测（openai_compat 探测 embed_base_url 的 /v1/models，ollama 探测 /api/tags），embed_model_found 以向量端点结果为准，修复对话服务 /v1/models 不含 bge-m3 导致的「未找到向量模型」误报，health 新增 embed_reachable/embed_latency_ms/embed_error/embed_model_found；⑥系统设置「业务系统设备对应」关联设备改为可输入远程检索下拉，支持按设备名称/IP/拼音简码（及全拼）搜索，选中后自动带出设备名与 IP，新增/编辑/删除回归正常，可见范围沿用既有角色门禁与台账口径；无新增迁移（schema_migrations 仍为 204 条），无模型配置变更；worker 无变更；镜像不推送 GHCR/SWR，仅 133 全量构建实测后发布 11.63。"
+    },
+    {
+      "version": "1.5.7",
+      "previous": "1.5.6",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-25",
+      "image": {
+        "tags": ["1.5.7"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0269_biz_system_device",
+        "through": "0271_ticket_category_dict",
+        "count": 2,
+        "contains_ddl": true,
+        "backward_compatible": false
+      },
+      "schema_migrations_total": 206,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.7", "timeout_seconds": 90 },
+      "notes": "1.5.7：两批改动合并发布——①项目管理模块一期：新增迁移 0270_pm_lifecycle（16 张 gp_pm_lc_* 表、11 组 pm_lc_* 字典、25 个 pm.lc.* 配置种子），新增 12 个后端文件与 67 个 /api/mlps/pm/lc/* 接口，新增项目台账/项目详情/报批台账/档案库四个前端页面（mlps-pm-lc-projects / -project / -approvals / -archives），采购工单详情反查关联建设项目；②工单问题分类迁字典：新增迁移 0271_ticket_category_dict（ticket_category 类目 + 15 条分类），系统设置新增「工单问题分类」维护页，支持新增、改名、上下移与拖拽排序、启用停用，编码禁止删除，后端分类读取改字典并保留代码兜底。共新增 0270–0271 2 条迁移（含 DDL），schema_migrations 共 206 条；worker 无变更；镜像不推送 GHCR/SWR，仅在 133 全量构建验收后导入 11.63。"
+    },
+    {
+      "version": "1.5.8",
+      "previous": "1.5.7",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-25",
+      "image": {
+        "tags": ["1.5.8"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0271_ticket_category_dict",
+        "through": "0273_pm_lifecycle_phase2_3",
+        "count": 2,
+        "contains_ddl": true,
+        "backward_compatible": false
+      },
+      "schema_migrations_total": 208,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.8", "timeout_seconds": 90 },
+      "notes": "1.5.8：两批改动合并发布——①AI 智能助手二期/三期：新增迁移 0272_ai_phase2_3（会话上下文压缩字段、索引任务退避重试字段与索引，回填消息计数），新增 SSE 流式问答（后端 X-Accel-Buffering: no）、长会话上下文压缩、实时数据只读查询（按 RBAC 与数据范围裁剪并写审计）、工单「AI 处置助手」（建议/相似工单/处置记录草稿，仅填入表单不直接改单）、告警「AI 解读」与工单草稿确认、索引失败退避重试与模型未加载提示、知识治理看板，前端更新 mlps-shell.js、mlps-kb.js、mlps-tickets.js、mlps-observe-alerts.js、mlps-settings-ai.js、mlps-pages.js、mlps-net-objects.js；②项目管理二期/三期：新增迁移 0273_pm_lifecycle_phase2_3（9 张 gp_pm_lc_* 表、9 组 pm_lc_* 字典与 pm.lc.* 配置种子），新增质保与质保问题、运维移交、后评价与供应商绩效回写、项目提醒中心与定时调度（StartPMLCScheduler，站内通知去重）、付款与验收台账、报账汇总包、档案续期与销毁、采购办/财务/供应商协同视图与供应商只读 token 页。共新增 0272–0273 2 条迁移（含 DDL），schema_migrations 共 208 条；worker 无变更；镜像不推送 GHCR/SWR，仅在 133 全量构建验收后导入 11.63。"
+    },
+    {
+      "version": "1.5.9",
+      "previous": "1.5.8",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-26",
+      "image": {
+        "tags": ["1.5.9"],
+        "digest": {
+          "ghcr": "",
+          "swr": ""
+        },
+        "digest_unknown": true,
+        "size_bytes": 0,
+        "layers": 0
+      },
+      "migrations": {
+        "from_exclusive": "0273_pm_lifecycle_phase2_3",
+        "through": "0275_pm_budget_adjust",
+        "count": 2,
+        "contains_ddl": true,
+        "backward_compatible": false
+      },
+      "schema_migrations_total": 210,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.5.9", "timeout_seconds": 90 },
+      "notes": "1.5.9：六项改动合并发布——①首页改版：新增 mlps-home-dashboard.js 与改造 mlps-home.html，按 16 个分区展示各功能域并复用现有只读接口、按权限裁剪，规划文档 docs/home-dashboard-plan-2026-12.md；②登录后默认落首页、左侧菜单默认全收缩并按标签页记忆（index.html、mlps-shell.js、password.html）；③导航整合：项目管理整合为单一「项目全流程管理」入口（mlps-pm-lc-hub），系统设置整合为单一「系统设置」入口且仅平台管理员可见（mlps-settings-hub），旧 URL 自动重定向到对应页签，安全设备接入页签及后端 wafAdmin 白名单放开 platformadmin；④工单问题分类落库计数排序：新增迁移 0274_ticket_category_usage，建单 +1、软删除 -1、安全设备告警自动建单 +1，分类维护页新增只读「使用次数」列，下拉按次数倒序；⑤AI 助手放开为通用运维与网络安全专家：无知识库/工单命中时按专家经验回答并标注通用建议，有命中仍优先引用，本院设备与 IP 仅用台账数据，越权内容与口令不外泄；⑥预算模块：新增迁移 0275_pm_budget_adjust，按一级/二级分类汇总导出（只统计已批准预算），原「重开」改为「预算调整」直接调增调减并记录金额、笔数、原因、操作人与历史，状态按累计净额显示调增/调减。共新增 0274–0275 2 条迁移（含 DDL），schema_migrations 共 210 条；worker 无变更；镜像不推送 GHCR/SWR，仅 133 全量构建验收后发布 11.63。"
+    },
+    {
+      "version": "1.6.0",
+      "previous": "1.5.9",
+      "channel": "stable",
+      "best_effort": false,
+      "published_at": "2026-12-26",
+      "image": {
+        "tags": ["1.6.0"],
+        "digest": {
+          "ghcr": "sha256:e04b5c915493b78ba6eb7d8480d650502e8e13f3db392d567490feda895ff5fa",
+          "swr": "sha256:e04b5c915493b78ba6eb7d8480d650502e8e13f3db392d567490feda895ff5fa"
+        },
+        "digest_unknown": false,
+        "size_bytes": 214314797,
+        "layers": 11
+      },
+      "migrations": {
+        "from_exclusive": "0275_pm_budget_adjust",
+        "through": "0275_pm_budget_adjust",
+        "count": 0,
+        "contains_ddl": false,
+        "backward_compatible": true
+      },
+      "schema_migrations_total": 210,
+      "brand_version": "v1.0.0",
+      "min_free_bytes": 2147483648,
+      "health": { "path": "/api/health", "expect_version": "1.6.0", "timeout_seconds": 90 },
+      "notes": "1.6.0：系统更名与文档更新——①全系统对外名称统一改为「医院信息科运维管理系统」，覆盖登录页、浏览器标题、首页与侧栏品牌、页脚、后端品牌默认值与导出文案、部署 compose / 部署说明、README、wiki 与 docs；既有数据库 settings.brand_system_name 若仍为旧默认名，读取品牌接口时自动映射为新名称（不新增迁移）；技术标识保持不变：数据库名 drill_system、表前缀 gp_、接口前缀 /api/mlps、镜像仓库 mlps-oms / mlps-oms-worker、容器名 mlps-oms-app 等均不改动；②版本号升至 1.6.0；③README 与 wiki 按现状更新系统定位与模块范围（等保合规、工单、安全设备告警、漏洞、网络、资产、预算采购、项目全流程、应急演练、知识库与 AI 助手），部署路径示例按新安装目录 /opt/hospital-oms 书写，仓库地址按 hospital-oms 书写；无新增迁移（沿用 0275_pm_budget_adjust，schema_migrations 共 210 条），无业务逻辑与导航结构变更；worker 无变更；镜像 mlps-oms:1.6.0 推送 GHCR 与华为云 SWR。"
     }
   ]
 }
