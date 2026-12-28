@@ -3,18 +3,20 @@
 完整说明：[docs/upgrade.md](../../docs/upgrade.md)；设计规格：`docs/upgrade-tool-design.md`（随交付提供）。
 源码自编译用户：`docs/build-from-source.md`（随交付提供）。
 
+当前支持版本：**1.6.0 / 1.6.1**（最低支持版本 **1.6.0**）；低于 1.6.0 的历史版本不再提供镜像与升级清单，工具会直接提示「当前版本低于最低支持版本 1.6.0，请先升级到 1.6.0」并退出。
+
 ## 三条命令
 
 ```bash
-sudo ./deploy/upgrade/upgrade.sh --status                 # 现在是什么版本、上一次升级结果
-sudo ./deploy/upgrade/upgrade.sh --to 1.6.0 --dry-run     # 只检查 + 打印计划，零变更
-sudo ./deploy/upgrade/upgrade.sh --to 1.6.0               # 备份 → 迁移 → 换镜像 → 校验；失败自动回滚
+sudo ./deploy/upgrade/upgrade.sh --status                 # 现在是什么版本、清单版本与最低支持版本、上一次升级结果
+sudo ./deploy/upgrade/upgrade.sh --to 1.6.1 --dry-run     # 只检查 + 打印计划，零变更
+sudo ./deploy/upgrade/upgrade.sh --to 1.6.1               # 备份 → 迁移 → 换镜像 → 校验；失败自动回滚
 ```
 
 常用变体：
 
 ```bash
---from 0.8.6            # 当前版本探测不准时显式指定
+--from 1.6.0            # 当前版本探测不准时显式指定（低于 1.6.0 会被拒绝）
 --yes                   # 非交互
 --dir /opt/hospital-oms        # 部署目录不在默认位置
 --registry swr          # 显式换仓库（不带则保留 compose 里的仓库路径，只换 tag）
@@ -28,8 +30,8 @@ sudo ./deploy/upgrade/upgrade.sh --to 1.6.0               # 备份 → 迁移 �
 
 ```
 upgrade.sh              主入口（纯 bash）
-manifest.json           版本清单（脚本与 drill-upgrade 共用；新增版本只加一条 release）
-archive/manifest-legacy-1.0.8.json  旧线（0.5.0 ~ 1.0.8）完整清单归档，仅供追溯
+manifest.json           版本清单（脚本与 drill-upgrade 共用；仅保留 1.6.0 / 1.6.1，min_supported_version=1.6.0）
+archive/manifest-legacy-1.0.8.json  历史归档（旧线 0.5.0 ~ 1.0.8），仅供追溯，不参与当前升级
 lib/00-common.sh        日志/出错/锁/STATE.json/脱敏
 lib/10-manifest.sh      清单读取与链校验（需要 python3）
 lib/20-backup.sh        整库备份、恢复演练、保留策略
@@ -53,7 +55,7 @@ lib/50-rollback.sh      自动回滚
 |---|---|---|
 | 0 | 成功 / 已是目标版本 / dry-run 通过 | 否（除非真升级） |
 | 10 | 前置检查失败（docker、compose<2.20、compose 解析、缺 python3、缺 root 口令、参数错误、非交互没加 --yes） | 否 |
-| 11 | 链不完整/缺环、版本不在清单、库行数与清单不符、目标是 internal | 否 |
+| 11 | 当前版本低于最低支持版本 1.6.0、链不完整/缺环、版本不在清单、库行数与清单不符、目标是 internal | 否 |
 | 12 | 磁盘不足 | 否 |
 | 13 | 备份或备份校验失败（坏备份已删） | 否 |
 | 14 | 迁移/compose 改写/重建 app 失败 → 已回滚 | 已回滚 |

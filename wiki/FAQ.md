@@ -32,9 +32,9 @@ sudo bash deploy/upgrade/upgrade.sh --to <目标版本>
 - 连续失败会触发“账号 + IP”锁定，默认 5 次 / 15 分钟；
 - 锁定状态保存在内存，重启应用容器后清零。
 
-## 1.2.0 升级后登录返回 403「生产环境必须通过 HTTPS 登录」
+## 升级后登录返回 403「生产环境必须通过 HTTPS 登录」
 
-1.2.0 起生产环境（`APP_ENV=production`）未启用 TLS 时拒绝明文 HTTP 登录。请配置 `TLS_ENABLED=true` 与证书；证书尚未就绪时可临时设置 `ALLOW_INSECURE_HTTP=true` 逃生，并尽快改回。
+生产环境（`APP_ENV=production`）未启用 TLS 时拒绝明文 HTTP 登录。请配置 `TLS_ENABLED=true` 与证书；证书尚未就绪时可临时设置 `ALLOW_INSECURE_HTTP=true` 逃生，并尽快改回。
 
 ## 平台管理员看不到审计日志 / 不能审批网络准入
 
@@ -42,11 +42,11 @@ sudo bash deploy/upgrade/upgrade.sh --to <目标版本>
 
 ## 恢复时提示需要第二复核人
 
-1.2.0 起恢复默认要求另一名 `auditor` 或 `sysadmin` 账号与口令，且不能是恢复发起人。确无第二人时可临时设置 `RESTORE_APPROVER_OPTIONAL=true`，放行会写审计告警。
+恢复默认要求另一名 `auditor` 或 `sysadmin` 账号与口令，且不能是恢复发起人。确无第二人时可临时设置 `RESTORE_APPROVER_OPTIONAL=true`，放行会写审计告警。
 
 ## 审计日志为什么没有自动清理
 
-1.2.0 起默认不自动删除审计。`AUDIT_RETENTION_DAYS` 仅作提示；确需归档清理时必须配置独立高权账号 `AUDIT_PRUNE_DSN` 与审批依据 `AUDIT_PRUNE_APPROVED_BY`，应用账号不应持有 `audit_logs` 的 DELETE。
+默认不自动删除审计。`AUDIT_RETENTION_DAYS` 仅作提示；确需归档清理时必须配置独立高权账号 `AUDIT_PRUNE_DSN` 与审批依据 `AUDIT_PRUNE_APPROVED_BY`，应用账号不应持有 `audit_logs` 的 DELETE。
 
 ## 安全设备告警页面一直没有数据
 
@@ -100,4 +100,4 @@ docker logs --tail 200 mlps-oms-app      # 容器名 = <项目名>-app，默认�
 docker logs --tail 200 mlps-oms-mysql    # 容器名 = <项目名>-mysql
 ```
 
-审计日志在数据库 `audit_logs` 表，采用哈希链只追加；1.2.0 起默认不自动清理，配置 `AUDIT_PRUNE_DSN` 与审批依据后才按保留期归档删除，详见 [备份与恢复](Backup-and-Restore)。
+审计日志在数据库 `audit_logs` 表，采用哈希链只追加；默认不自动清理，配置 `AUDIT_PRUNE_DSN` 与审批依据后才按保留期归档删除，详见 [备份与恢复](Backup-and-Restore)。

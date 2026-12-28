@@ -33,7 +33,7 @@ docker compose --env-file .env up -d --force-recreate app
 | `RATE_LIMIT_GLOBAL` | `300` | `/api/*` 每分钟限流 |
 | `RATE_LIMIT_AUTH` | `30` | 登录接口独立限流 |
 | `RATE_LIMIT_CAPTCHA` | `20` | 验证码接口限流 |
-| `AUDIT_RETENTION_DAYS` | `365` | 审计日志保留天数，0 = 不清理（1.2.0 起仅作提示，实际删除需额外配置，见下） |
+| `AUDIT_RETENTION_DAYS` | `365` | 审计日志保留天数，0 = 不清理（仅作提示，实际删除需额外配置，见下） |
 | `AUDIT_SYSLOG_ADDR` | 空 | 审计外发 Syslog 地址，如 `10.0.0.20:514` |
 | `AUDIT_SYSLOG_NET` | `udp` | Syslog 传输：`udp` / `tcp` |
 | `AUDIT_FALLBACK_FILE` | `data/audit-fallback.jsonl` | 审计写库失败降级文件（权限 600） |
@@ -62,7 +62,7 @@ docker compose --env-file .env up -d --force-recreate app
 | `DB_SSL_CA` | 空 | 数据库 CA 文件路径（`verify-ca`/`verify-full` 使用） |
 | `DB_SSL_SERVER_NAME` | 空 | 数据库证书主机名；留空时 `verify-ca` 使用 `DB_HOST` |
 
-对外交付必须启用 TLS。证书缺失时服务直接拒绝启动，不会静默降级。1.2.0 起生产环境（`APP_ENV=production`）未启用 TLS 时登录接口返回 403；TLS 最低版本 1.2，并在 TLS 模式下发 `Strict-Transport-Security`。跨主机数据库必须使用 `verify-ca` 或 `verify-full`。
+对外交付必须启用 TLS。证书缺失时服务直接拒绝启动，不会静默降级。生产环境（`APP_ENV=production`）未启用 TLS 时登录接口返回 403；TLS 最低版本 1.2，并在 TLS 模式下发 `Strict-Transport-Security`。跨主机数据库必须使用 `verify-ca` 或 `verify-full`。
 
 ## 上传与备份
 
@@ -80,7 +80,7 @@ docker compose --env-file .env up -d --force-recreate app
 
 备份文件为 AES-256-GCM 分块加密（`DRLBK1`），口令丢失则备份无法恢复。
 
-## 1.2.0 安全治理配置说明
+## 安全治理配置说明
 
 - **审计链**：`audit_logs` 新增 `seq/prev_hash/hash/result/target/request_id`，写入由 `gp_audit_chain` 单行游标串行化。可用 `GET /api/mlps/audit/verify` 校验；外部 Syslog 建议接入独立日志服务器。
 - **审计清理**：默认不删除。配置 `AUDIT_PRUNE_DSN` 与 `AUDIT_PRUNE_APPROVED_BY` 后，每 6 小时删除超过保留期的记录；应用自身数据库账号不要授予 `audit_logs` 的 DELETE 权限。
@@ -140,7 +140,7 @@ docker compose --env-file .env up -d --force-recreate app
 
 改用 Syslog 接收后不再启动拉取调度；`SIP_ENABLED`、`SIP_API_BASE`、`SIP_API_USERNAME/PASSWORD`、`SIP_PLATFORM_NAME`、`SIP_PAGE_SIZE` 等配置仅为兼容保留，勿在新部署中启用。
 
-## AI 助手（1.5.3+）
+## AI 助手
 
 AI 助手由外部 Ollama / OpenAI 兼容模型服务提供，本系统不内置模型或推理服务。模型地址、模型名、向量模型、超时、并发、开关与检索参数在「系统设置 → AI 助手配置」页维护（持久化到 `settings` 表 `ai.config`，仅平台管理员与计算机信息中心负责人可改，改动写审计），无需写入 `.env`。
 

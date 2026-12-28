@@ -69,6 +69,11 @@ for r in json.load(open(sys.argv[1]))["releases"]:
 PY
 }
 
+# 清单声明的最低支持版本（空表示不限制）
+mf_min_supported() {
+  python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("min_supported_version","") or "")' "$MANIFEST"
+}
+
 # 注册表基础地址（不含 tag）
 mf_registry_base() {
   python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))["registries"].get(sys.argv[2],""))' "$MANIFEST" "$1"
@@ -100,6 +105,24 @@ rel={r["version"]:r for r in d["releases"]}
 known="、".join(r["version"] for r in d["releases"])
 def die(msg):
     sys.stderr.write(msg+"\n"); sys.exit(11)
+
+def _vkey(v):
+    parts=[]
+    for p in str(v).strip().split("."):
+        num=""
+        for ch in p:
+            if ch.isdigit():
+                num+=ch
+            else:
+                break
+        parts.append(int(num) if num else 0)
+    while len(parts)<3:
+        parts.append(0)
+    return tuple(parts[:3])
+
+minv=(d.get("min_supported_version") or "").strip()
+if minv and frm and _vkey(frm) < _vkey(minv):
+    die("[ERROR] 当前版本 %s 低于最低支持版本 %s，请先升级到 %s\n        历史版本不再提供镜像与自动升级清单；请先升级到 %s 后再使用本工具继续升级" % (frm, minv, minv, minv))
 
 if frm not in rel:
     die("[ERROR] 当前版本 %s 不在清单内\n        清单内已知版本：%s\n        可用做法：确认版本号是否正确；或升级升级工具到包含该版本的版本" % (frm, known))

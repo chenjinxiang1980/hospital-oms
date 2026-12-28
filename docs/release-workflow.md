@@ -54,7 +54,7 @@ git config remote.gitee.push  refs/heads/docs-publish:refs/heads/main
 - `README.md`
 - `wiki/`
 - `deploy/`
-- `docs/` 中面向使用方的部署、安装与运维文档（如 `docker-image.md`、`install-docker.md`、`operations.md`、`upgrade.md`）
+- `docs/` 中面向使用方的部署、安装与运维文档（如 `docker-image.md`、`install-docker.md`、`install-docker-openeuler.md`、`operations.md`、`upgrade.md`、`upgrade-tool-design.md`）
 
 ## 不要发布
 

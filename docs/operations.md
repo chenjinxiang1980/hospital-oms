@@ -1,15 +1,15 @@
 # 运维手册
 
-本文覆盖等保运维管理系统的日常运维、TLS、备份恢复与安全检查。安装步骤见[一键安装](install-docker.md)。当前运行版本基线为 **1.5.0**，升级与回滚见[升级指南](upgrade.md)。
+本文覆盖医院信息科运维管理系统（hospital-oms）的日常运维、TLS、备份恢复与安全检查。安装步骤见[一键安装](install-docker.md)。当前运行版本基线为 **1.6.1**（支持 1.6.0 / 1.6.1，最低支持版本 1.6.0；历史版本不再提供镜像与升级清单），升级与回滚见[升级指南](upgrade.md)。
 
 ---
 
 ## 1. 目录与容器
 
-安装完成后，默认安装目录为 `/opt/mlps-oms`，主要文件：
+安装完成后，默认安装目录为 `/opt/hospital-oms`，主要文件：
 
 ```text
-/opt/mlps-oms/
+/opt/hospital-oms/
 ├── docker-compose.yml   # 安装器生成
 ├── .env                 # 运行配置与一次性初始口令（权限 600）
 ├── baseline.sql.gz      # 安装时恢复的基线快照
@@ -19,12 +19,12 @@
 └── logs/                # 运行日志
 ```
 
-默认 compose 项目名为 `drill`，容器名为 `mlps-oms-app`、`mlps-oms-mysql`；使用 `--project` 安装时，容器名为 `<项目名>-app` / `<项目名>-mysql`。
+默认 compose 项目名为 `mlps-oms`，容器名为 `mlps-oms-app`、`mlps-oms-mysql`（技术标识不随系统更名调整）；镜像仓库为 `hospital-oms` / `hospital-oms-worker`；使用 `--project` 安装时，容器名为 `<项目名>-app` / `<项目名>-mysql`。
 
 常用命令：
 
 ```bash
-cd /opt/mlps-oms
+cd /opt/hospital-oms
 docker compose ps
 docker compose logs -f app
 docker compose restart app
@@ -59,8 +59,8 @@ docker compose restart app
 ```ini
 TLS_ENABLED=true
 TLS_ADDR=:8443
-HTTPS_CERT_FILE=/opt/mlps-oms/tls/fullchain.pem
-HTTPS_KEY_FILE=/opt/mlps-oms/tls/privkey.pem
+HTTPS_CERT_FILE=/opt/hospital-oms/tls/fullchain.pem
+HTTPS_KEY_FILE=/opt/hospital-oms/tls/privkey.pem
 HTTP_REDIRECT_TO_HTTPS=true
 ```
 

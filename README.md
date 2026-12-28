@@ -1,14 +1,14 @@
 # hospital-oms 医院信息科运维管理系统
 
-![版本](https://img.shields.io/badge/Version-1.6.0-blue) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8) ![License](https://img.shields.io/badge/License-MIT-green)
+![版本](https://img.shields.io/badge/Version-1.6.1-blue) ![Go](https://img.shields.io/badge/Go-1.27-00ADD8) ![License](https://img.shields.io/badge/License-MIT-green)
 
-医院信息科运维管理系统（hospital-oms，镜像仓库沿用 `mlps-oms`，前身为"网络安全等级保护运维管理系统"/"应急演练系统"），是面向医院信息科的**一体化日常运维管理平台**，采用"**一库两壳**"形态：
+医院信息科运维管理系统（hospital-oms，镜像仓库 `hospital-oms` / `hospital-oms-worker`，本地镜像 tag 与容器名沿用 `mlps-oms` 技术标识；前身为"网络安全等级保护运维管理系统"/"应急演练系统"），是面向医院信息科的**一体化日常运维管理平台**，采用"**一库两壳**"形态：
 
 - **信息科运维主系统**：覆盖等保合规（定级备案、测评整改）、工单与绩效、安全设备告警、漏洞与渗透、网络与边界、资产与供应商、预算及采购、项目全流程管理、值班排班、制度表单、印章用印、报表导出、本系统审计、应急代行、运维知识库与 AI 助手等全流程运维业务；
 - **内嵌应急演练子系统**：完整的应急演练组织、执行、评分、取证、复盘与大屏展示能力，通过登录后的"进入应急演练"入口按身份切换进入，演练记录表单（JL-3-28/29/30）已回挂主系统表单引擎；
 - **AI 智能助手**：任意页面 `Ctrl+K` 全局入口，混合检索（知识库词条 + 已闭环工单）结合外部模型问答，支持 SSE 流式回答、多轮追问、引用跳转、实时数据只读查询（按 RBAC 与数据范围裁剪并写审计）、工单 AI 处置助手与告警 AI 解读；模型由外部 Ollama / OpenAI 兼容服务提供，本系统不内置模型。
 
-> **闭源说明**：本仓库仅发布 README、Wiki 与发布说明，源码与部署脚本不对外公开；镜像从 GHCR / 华为云 SWR 获取。技术标识（数据库名 `drill_system`、表前缀 `gp_`、接口前缀 `/api/mlps`、镜像仓库 `mlps-oms` / `mlps-oms-worker`、容器名 `mlps-oms-app` 等）保持不变，避免影响现网。
+> **闭源说明**：本仓库仅发布 README、Wiki 与发布说明，源码与部署脚本不对外公开；镜像从 GHCR / 华为云 SWR 获取。镜像仓库已统一为 `hospital-oms` / `hospital-oms-worker`；技术标识（数据库名 `drill_system`、表前缀 `gp_`、接口前缀 `/api/mlps`、本地镜像 tag `mlps-oms:1.6.1`、容器名 `mlps-oms-app` 等）保持不变，避免影响现网。
 
 ## 技术架构
 
@@ -122,7 +122,7 @@
 ## 目录结构
 
 ```
-hospital-oms/                # 仓库名；镜像仓库与容器名沿用 mlps-oms
+hospital-oms/                # 仓库名；镜像仓库 hospital-oms，本地 tag/容器名沿用 mlps-oms
 ├── server/                  # 后端 Go 源码
 │   ├── main.go              # 服务入口（配置→DB→授权→路由→后台任务群）
 │   ├── internal/
@@ -161,7 +161,7 @@ hospital-oms/                # 仓库名；镜像仓库与容器名沿用 mlps-o
 ├── scripts/                 # 开发构建/验证/运维脚本（build.ps1、docker-up 等）
 ├── docs/                    # 开发文档（安全指南、升级记录、审查报告等）
 ├── wiki/                    # Wiki 页面源文件
-├── VERSION                  # 版本文件（当前 1.6.0）
+├── VERSION                  # 版本文件（当前 1.6.1）
 └── docker-compose.yml       # 根编排入口
 ```
 
@@ -187,7 +187,7 @@ hospital-oms/                # 仓库名；镜像仓库与容器名沿用 mlps-o
 
 ```text
 install.sh
-mlps-oms-1.6.0.tar.gz
+mlps-oms-1.6.1.tar.gz
 mysql-8.0.tar.gz
 ```
 
@@ -210,9 +210,26 @@ sudo bash install.sh --image-source ghcr  # 国外网络
 
 安装完成后访问 `http://<服务器IP>:8090`，初始账号 `admin` / `platformadmin`，一次性口令仅打印一次并写入 `/opt/hospital-oms/.env`；**首次登录必须立即改密**。
 
+### 镜像与版本支持
+
+当前仅支持 **1.6.0 / 1.6.1**（最低支持版本 **1.6.0**），更早的历史版本不再提供镜像、安装包与升级清单：
+
+```bash
+# 华为云 SWR（国内推荐）
+docker pull swr.cn-east-3.myhuaweicloud.com/chenjinxiang/hospital-oms:1.6.1
+docker pull swr.cn-east-3.myhuaweicloud.com/chenjinxiang/hospital-oms:1.6.0
+docker pull swr.cn-east-3.myhuaweicloud.com/chenjinxiang/hospital-oms-worker:1.0.37
+# GitHub GHCR（国外网络）
+docker pull ghcr.io/chenjinxiang1980/hospital-oms:1.6.1
+docker pull ghcr.io/chenjinxiang1980/hospital-oms:1.6.0
+docker pull ghcr.io/chenjinxiang1980/hospital-oms-worker:1.0.37
+```
+
+`deploy/upgrade/manifest.json` 仅登记 1.6.0 与 1.6.1，并声明 `min_supported_version=1.6.0`；低于 1.6.0 的版本会被升级工具明确拒绝并提示先升级到 1.6.0。本地 compose 仍使用 `mlps-oms:1.6.1` 等本地 tag（`docker tag <拉取镜像> mlps-oms:<版本>`），避免生产容器漂移。
+
 ### 升级
 
-容器部署统一使用 `deploy/upgrade/upgrade.sh`（备份 → 迁移 → 拉镜像 → 重建 app → 健康校验，失败自动回滚）。升级链与镜像 digest 见 `deploy/upgrade/manifest.json`（当前登记至 **1.6.0**，完整链路 1.0.0 → 1.6.0；1.6.0 镜像已推送 GHCR / 华为云 SWR，1.5.0 与 1.4.10 已推送，1.5.1–1.5.9 为本地构建发布）。
+容器部署统一使用 `deploy/upgrade/upgrade.sh`（备份 → 迁移 → 拉镜像 → 重建 app → 健康校验，失败自动回滚）。升级链与镜像 digest 见 `deploy/upgrade/manifest.json`：当前支持 **1.6.0 → 1.6.1**（无新增迁移，`schema_migrations` 共 210 条，末条 `0275_pm_budget_adjust`），最低支持版本 1.6.0；历史版本不再提供镜像与自动升级清单。
 
 ## 环境变量
 
@@ -265,13 +282,12 @@ sudo bash install.sh --image-source ghcr  # 国外网络
 
 ## 版本说明
 
-当前版本：**v1.6.0**（2026-12 发布）。1.5.x–1.6.x 主要演进：
+当前版本：**v1.6.1**（2026-12 发布）。当前支持版本：
 
-- **1.5.0–1.5.2**：项目需求项落库（0267）；预算编制模板「预算理由」必填并贯通导入→预览→保存明细
-- **1.5.3–1.5.6**：AI 智能助手一期/二期/三期（0268、0272）——模型接入（Ollama / OpenAI 兼容）、混合 RAG、Ctrl+K 全局入口、SSE 流式回答、长会话上下文压缩、实时数据只读查询、工单 AI 处置助手、告警 AI 解读与工单草稿、索引失败退避重试、知识治理看板；业务系统-设备对应（0269）
-- **1.5.7–1.5.8**：项目全生命周期管理一期/二期/三期（0270、0273）——质保与质保问题、运维移交、后评价与供应商绩效、提醒中心与定时调度、验收付款台账、报账汇总包、档案续期与销毁、采购办/财务/供应商协同视图与只读 token 页；工单问题分类迁字典（0271）
-- **1.5.9**：首页改版（16 个功能分区）、登录默认落首页与侧栏默认收缩、导航整合（项目全流程管理 / 系统设置统一入口）、工单问题分类使用次数（0274）、预算调整（0275）
-- **1.6.0**：全系统对外名称统一为「医院信息科运维管理系统」，更新 README/wiki/docs 与部署路径示例（`/opt/hospital-oms`）、仓库地址（`hospital-oms`）；无新增迁移（`schema_migrations` 维持 210 条），无业务逻辑与导航结构变更
+- **1.6.0**：全系统对外名称统一为「医院信息科运维管理系统」，更新 README/wiki/docs、部署路径示例（`/opt/hospital-oms`）与镜像仓库地址（`hospital-oms` / `hospital-oms-worker`）；无新增迁移（`schema_migrations` 维持 210 条），无业务逻辑与导航结构变更；镜像 `hospital-oms:1.6.0`、worker `hospital-oms-worker:1.0.37`。
+- **1.6.1**：四项缺陷修复与功能增强——安全设备告警明细批量导出 Excel；工单号唯一索引 1062 修复（统一「进程内唯一临时号 + 同事务回写正式编号」并对 1062/1213/1205 有限重试）；安全设备告警转工单描述前置【告警信息】区块（8 项字段，缺失显示「—」）；值班排班导入仅平台管理员可操作；无新增迁移（沿用 `0275_pm_budget_adjust`，共 210 条），worker 沿用 `hospital-oms-worker:1.0.37`；镜像 `hospital-oms:1.6.1`。
+
+> 历史版本（1.5.9 及更早）不再提供镜像、安装包与升级清单；升级仅支持 1.6.0 → 1.6.1。
 
 > **一库两壳说明**：登录后从主系统菜单"进入应急演练"按身份切换进入演练子系统；演练侧角色与主系统共用 roles/users 表。全新安装恢复基线快照，升级走 `upgrade.sh` 迁移链。
 
@@ -279,7 +295,7 @@ sudo bash install.sh --image-source ghcr  # 国外网络
 
 - 仓库：GitHub [https://github.com/chenjinxiang1980/hospital-oms](https://github.com/chenjinxiang1980/hospital-oms) / Gitee [https://gitee.com/habeas/hospital-oms](https://gitee.com/habeas/hospital-oms)（仅 README、Wiki 与发布说明）
 - Wiki: [https://gitee.com/habeas/hospital-oms/wikis/Home](https://gitee.com/habeas/hospital-oms/wikis/Home)
-- 镜像源：`swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms`（国内）/ `ghcr.io/chenjinxiang1980/mlps-oms`（国外）；当前版本 tag `1.6.0`
+- 镜像源：`swr.cn-east-3.myhuaweicloud.com/chenjinxiang/hospital-oms`（国内）/ `ghcr.io/chenjinxiang1980/hospital-oms`（国外）；worker：`hospital-oms-worker:1.0.37`；当前支持 tag `1.6.1` / `1.6.0`
 
 ## 许可证
 

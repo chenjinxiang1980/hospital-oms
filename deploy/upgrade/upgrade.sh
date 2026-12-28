@@ -5,9 +5,9 @@
 #   备份 → 数据库迁移 → 拉取镜像 → 重建 app → 校验；失败自动回滚。
 #
 # 用法：
-#   sudo ./deploy/upgrade/upgrade.sh --to 1.0.8
-#   sudo ./deploy/upgrade/upgrade.sh --from 0.9.0 --to 1.0.8
-#   sudo ./deploy/upgrade/upgrade.sh --to 1.0.8 --dry-run
+#   sudo ./deploy/upgrade/upgrade.sh --to 1.6.1
+#   sudo ./deploy/upgrade/upgrade.sh --from 1.6.0 --to 1.6.1
+#   sudo ./deploy/upgrade/upgrade.sh --to 1.6.1 --dry-run
 #   sudo ./deploy/upgrade/upgrade.sh --status
 #
 # 规格见 docs/upgrade-tool-design.md；用户手册见 docs/upgrade.md。
@@ -62,7 +62,7 @@ usage() {
 用法: upgrade.sh --to <版本> [选项]
 
 必填（--status / --recover-last 除外）：
-  --to <ver>              目标版本，例如 1.0.8
+  --to <ver>              目标版本，例如 1.6.1（最低支持版本 1.6.0）
 
 选项：
   --from <ver>            当前版本（默认自动探测：容器 /api/health → schema_migrations 行数）
@@ -836,6 +836,8 @@ show_status() {
   setup_log
   info "清单：$MANIFEST（updated_at $(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("updated_at",""))' "$MANIFEST" 2>/dev/null)）"
   info "清单版本：$(mf_versions | tr '\n' ' ')"
+  local _minv; _minv="$(mf_min_supported)"
+  [ -n "$_minv" ] && info "最低支持版本：$_minv（低于该版本的实例请先升级到 $_minv）"
   detect_project
   compose_init
   pick_containers

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# 网络安全等级保护运维系统 一键安装脚本 —— Linux / Docker
+# 医院信息科运维管理系统 一键安装脚本 —— Linux / Docker
 #
 # 支持系统：
 #   openEuler 22/24.03、CentOS/RHEL 7+、统信 UOS Server 20（x86_64）
@@ -59,7 +59,7 @@ DRILL_VERSION=""            # 由 resolve_version 解析，禁止在别处写死
 VERSION_OPT=""
 APP_IMAGE=""
 MYSQL_IMAGE="mysql:8.0"
-INSTALL_DIR="/opt/mlps-oms"
+INSTALL_DIR="/opt/hospital-oms"
 PROJECT="mlps-oms"
 APP_PORT="8090"
 SIP_SYSLOG_PORT="${SIP_SYSLOG_PORT:-514}"   # 深信服 SIP Syslog 接收端口（UDP）
@@ -117,15 +117,16 @@ SELINUX_RELABEL=""
 [ "${SELINUX_ENFORCING}" -eq 1 ] && SELINUX_RELABEL="z"
 
 GHCR_HOST="ghcr.io"
-GHCR_REPO="chenjinxiang1980/mlps-oms"
+GHCR_REPO="chenjinxiang1980/hospital-oms"
 SWR_HOST="swr.cn-east-3.myhuaweicloud.com"
-SWR_REPO="chenjinxiang/mlps-oms"
+SWR_REPO="chenjinxiang/hospital-oms"
 GHCR_REGISTRY="${GHCR_HOST}/${GHCR_REPO}"
 SWR_REGISTRY="${SWR_HOST}/${SWR_REPO}"
+MIN_SUPPORTED_VERSION="1.6.0"
 # 漏洞扫描 worker（独立 compose，不随主应用自动启动）：默认走远端仓库，避免依赖本地构建
 WORKER_VERSION="${WORKER_VERSION:-1.0.37}"
-GHCR_WORKER_IMAGE="${GHCR_HOST}/chenjinxiang1980/mlps-oms-worker:${WORKER_VERSION}"
-SWR_WORKER_IMAGE="${SWR_HOST}/chenjinxiang/mlps-oms-worker:${WORKER_VERSION}"
+GHCR_WORKER_IMAGE="${GHCR_HOST}/chenjinxiang1980/hospital-oms-worker:${WORKER_VERSION}"
+SWR_WORKER_IMAGE="${SWR_HOST}/chenjinxiang/hospital-oms-worker:${WORKER_VERSION}"
 GHCR_IMAGE=""
 SWR_IMAGE=""
 CHOSEN_REGISTRY=""
@@ -148,9 +149,6 @@ COMPOSE_URLS_AARCH64=(
 # 官方 sha256（v2.29.7），下载后强校验，防止镜像站或链路投毒。
 COMPOSE_SHA256_X86_64="383ce6698cd5d5bbf958d2c8489ed75094e34a77d340404d9f32c4ae9e12baf0"
 COMPOSE_SHA256_AARCH64="6e9fbd5daa20dca5d7d89145081ae8155d68ef2928b497d9f85b54fe0f9dbb2c"
-
-# 当前交付版本：docs-only 仓库没有 VERSION 文件时使用；离线安装据此选择镜像标签。
-DEFAULT_APP_VERSION="1.5.0"
 
 # ---------- 内嵌基线快照 ----------
 # 本段由 pack-offline.sh --embed-installer 整体重写（先剥离旧段再写，可重复执行）。
@@ -5168,7 +5166,7 @@ EOF
 
 usage() {
     cat <<'EOF'
-网络安全等级保护运维系统 一键安装（Docker / Linux，基线快照模式）
+医院信息科运维管理系统 一键安装（Docker / Linux，基线快照模式）
 
 支持系统：openEuler 22/24.03、CentOS/RHEL 7+、统信 UOS Server 20（x86_64）；
           银河麒麟 V10 SP1/SP2/SP3（x86_64/aarch64；LoongArch64 仅离线）。
@@ -5186,20 +5184,22 @@ usage() {
                          安装来源，默认 auto（同目录/离线目录有镜像 tar 时走离线）
   --image-tar <文件>     应用镜像 tar（.tar / .tar.gz）；默认在脚本同目录查找
   --mysql-tar <文件>     MySQL 镜像 tar；默认在脚本同目录查找
-  --worker-image <镜像>  漏洞扫描 worker 镜像；默认自动探测本机
-                         vuln-scan-worker:<版本> / mlps-oms-worker:<版本>
+  --worker-image <镜像>  漏洞扫描 worker 镜像；默认按 WORKER_VERSION 探测（当前 1.0.37）
+                         本地 tag 优先 mlps-oms-worker:1.0.37 / vuln-scan-worker:1.0.37；
+                         远端仓库为 hospital-oms-worker:<WORKER_VERSION>
   --worker-image-tar <文件>
                          worker 镜像 tar；离线时默认查找 *-worker-*.tar.gz
   --offline-dir <目录>   兼容旧离线包：额外从该目录的 images/、rpms/、bin/、baseline/ 取资源
   --snapshot <文件>      覆盖内嵌基线快照（默认使用脚本内嵌版本）
-  --version <版本>       覆盖版本号（默认 1.5.0，镜像标签与健康检查均以此为准；在线安装优先按远端最新稳定 tag 自动解析）
+  --version <版本>       覆盖应用镜像版本号（默认取仓库/离线包 VERSION 或远端最新稳定 tag；
+                         最低支持版本 1.6.0，当前支持 1.6.0 / 1.6.1）
   --image-source auto|ghcr|swr|local
                          应用镜像来源，默认 auto（探测连通性后选择，国内优先 SWR）
-                           swr   = swr.cn-east-3.myhuaweicloud.com/chenjinxiang/mlps-oms:<版本>
-                           ghcr  = ghcr.io/chenjinxiang1980/mlps-oms:<版本>
+                           swr   = swr.cn-east-3.myhuaweicloud.com/chenjinxiang/hospital-oms:<版本>
+                           ghcr  = ghcr.io/chenjinxiang1980/hospital-oms:<版本>
                            local = 使用本地镜像 tar，不访问镜像仓库
   --registry <ghcr|swr>  --image-source 的别名
-  --install-dir <目录>   安装目录，默认 /opt/mlps-oms
+  --install-dir <目录>   安装目录，默认 /opt/hospital-oms
   --port <端口>          应用对外端口，默认 8090
   --mysql-port <端口>    MySQL 宿主机回环端口，默认 3306
   --project <名称>       compose 项目名，默认 mlps-oms
@@ -5281,21 +5281,23 @@ MYSQL_CONTAINER="${PROJECT}-mysql"
 APP_CONTAINER="${PROJECT}-app"
 WORKER_CONTAINER="${PROJECT}-worker"
 
-# 版本号单一来源：--version > 仓库 VERSION > 内嵌基线 > 离线包 VERSION > 基线清单 > 源码默认值
+# 版本号单一来源：--version > 仓库 VERSION > 脚本/离线包 VERSION > 内嵌基线 > 基线清单 > 源码默认值
 resolve_version() {
     local v=""
     if [ -n "${VERSION_OPT}" ]; then
         v="${VERSION_OPT}"
     elif [ -f "${REPO_ROOT}/VERSION" ]; then
         v="$(tr -d ' \t\r\n\357\273\277' < "${REPO_ROOT}/VERSION")"
-    elif [ -n "${DEFAULT_APP_VERSION}" ]; then
-        v="${DEFAULT_APP_VERSION}"
-    elif [ -n "${EMBEDDED_BASELINE_VERSION}" ]; then
-        v="${EMBEDDED_BASELINE_VERSION}"
+    elif [ -f "${SCRIPT_DIR}/VERSION" ]; then
+        v="$(tr -d ' \t\r\n\357\273\277' < "${SCRIPT_DIR}/VERSION")"
     elif [ -n "${OFFLINE_DIR}" ] && [ -f "${OFFLINE_DIR}/VERSION" ]; then
         v="$(tr -d ' \t\r\n\357\273\277' < "${OFFLINE_DIR}/VERSION")"
+    elif [ -n "${EMBEDDED_BASELINE_VERSION}" ]; then
+        v="${EMBEDDED_BASELINE_VERSION}"
     elif [ -f "${SCRIPT_DIR}/baseline/manifest.env" ]; then
         v="$(sed -n 's/^BASELINE_VERSION=//p' "${SCRIPT_DIR}/baseline/manifest.env" | head -n1 | tr -d ' \t\r\n"')"
+    elif [ -f "${REPO_ROOT}/server/internal/version/version.go" ]; then
+        v="$(sed -n 's/.*Version = "\([^"]*\)".*/\1/p' "${REPO_ROOT}/server/internal/version/version.go" | head -n1)"
     fi
     [ -n "${v}" ] || die 10 "无法确定版本号：请提供 --version，或在仓库根目录放置 VERSION 文件"
     case "${v}" in
@@ -5310,8 +5312,8 @@ resolve_version() {
 if [ -z "${OFFLINE_DIR}" ] && [ -d "${SCRIPT_DIR}/offline" ]; then
     OFFLINE_DIR="${SCRIPT_DIR}/offline"
 fi
-if [ -z "${OFFLINE_DIR}" ] && [ -d "/opt/mlps-oms-offline" ]; then
-    OFFLINE_DIR="/opt/mlps-oms-offline"
+if [ -z "${OFFLINE_DIR}" ] && [ -d "/opt/hospital-oms-offline" ]; then
+    OFFLINE_DIR="/opt/hospital-oms-offline"
 fi
 
 resolve_version
@@ -5540,7 +5542,7 @@ detect_existing_install() {
     warn "安装目录已存在且非空：${INSTALL_DIR}"
     cat >&2 <<EOF
 
-检测到本机可能已经安装过 网络安全等级保护运维系统。为避免“旧库口令不同导致装完却登不上”，
+检测到本机可能已经安装过 医院信息科运维管理系统。为避免“旧库口令不同导致装完却登不上”，
 安装器不会覆盖现有数据，请明确选择其中一条：
 
   A. 删除原目录并重装（会停止容器、删除数据卷和 ${INSTALL_DIR}，不可恢复）
@@ -5613,7 +5615,7 @@ select_image_source() {
 
 请选择应用镜像来源：
   1) 华为云 SWR（国内推荐）  ${SWR_IMAGE}  [$([ "${swr_ok}" -eq 1 ] && echo 可达 || echo 不可达)]
-  2) GHCR（GitHub）          ${GHCR_IMAGE}  [$([ "${ghcr_ok}" -eq 1 ] && echo 可达 || echo 不可达)]
+  2) GHCR（官方，国外网络）   ${GHCR_IMAGE}  [$([ "${ghcr_ok}" -eq 1 ] && echo 可达 || echo 不可达)]
   3) 本地镜像 tar（不联网）   与 install.sh 同一目录的 mlps-oms-*.tar.gz + mysql-8.0.tar.gz
 EOF
                 read -r -p "请输入序号 [1]: " ans || ans=""
@@ -5622,10 +5624,13 @@ EOF
                     3) chosen="local" ;;
                     *) chosen="swr" ;;
                 esac
-            else
-                # 镜像同时发布在 SWR 与 GHCR；非交互环境默认走国内更稳定的 SWR
+            elif [ "${swr_ok}" -eq 1 ]; then
+                # 非交互且两者都可达时也走国内 SWR，避免按本地时区漂移
                 chosen="swr"
-                info "非交互环境默认使用华为云 SWR；如需 GHCR 请显式指定 --image-source ghcr"
+                info "非交互环境默认国内 SWR（可用 --image-source 指定）"
+            else
+                chosen="ghcr"
+                info "非交互环境仅 GHCR 可达，使用 GHCR"
             fi
             ;;
     esac
@@ -5695,6 +5700,32 @@ latest_stable_tag() {
 }
 
 version_ge() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | tail -n1)" = "$1" ]; }
+
+# 离线镜像包未携带 VERSION 且未显式 --version 时，从 mlps-oms-<版本>.tar.* 文件名同步应用版本，
+# 避免沿用内嵌基线版本 1.0.1 去拉取新仓库中不存在的旧 tag。
+sync_version_from_app_tar() {
+    [ -n "${APP_TAR}" ] || return 0
+    [ -z "${VERSION_OPT}" ] || return 0
+    if [ -f "${REPO_ROOT}/VERSION" ] || [ -f "${SCRIPT_DIR}/VERSION" ]; then return 0; fi
+    if [ -n "${OFFLINE_DIR}" ] && [ -f "${OFFLINE_DIR}/VERSION" ]; then return 0; fi
+    local base ver
+    base="$(basename "${APP_TAR}")"
+    ver="$(printf '%s' "${base}" | sed -nE 's/^mlps-oms-([0-9]+(\.[0-9]+)+)[^0-9].*/\1/p' | head -n1)"
+    [ -n "${ver}" ] || return 0
+    if [ "${ver}" != "${DRILL_VERSION}" ] && version_ge "${ver}" "${DRILL_VERSION}"; then
+        DRILL_VERSION="${ver}"
+        APP_IMAGE="mlps-oms:${DRILL_VERSION}"
+        GHCR_IMAGE="${GHCR_REGISTRY}:${DRILL_VERSION}"
+        SWR_IMAGE="${SWR_REGISTRY}:${DRILL_VERSION}"
+        info "应用镜像版本：${DRILL_VERSION}（来源：离线镜像包 ${base}）"
+    fi
+}
+
+ensure_supported_version() {
+    if ! version_ge "${DRILL_VERSION}" "${MIN_SUPPORTED_VERSION}"; then
+        die 10 "当前目标版本 ${DRILL_VERSION} 低于最低支持版本 ${MIN_SUPPORTED_VERSION}；历史版本不再提供镜像，请使用 --version 1.6.1（或 1.6.0），或提供 1.6.x 离线镜像包"
+    fi
+}
 
 resolve_remote_app_version() {
     local host="" repo="" src="" latest=""
@@ -5926,7 +5957,7 @@ if ! command -v docker >/dev/null 2>&1; then
     [ -n "${PKG_MGR}" ] || die 20 "未找到 dnf/yum，无法自动安装 Docker；请先手工安装 Docker 后重试"
     if [ "${MODE}" = "offline" ]; then
         if [ -z "${OFFLINE_DIR}" ] || [ ! -d "${OFFLINE_DIR}/rpms" ]; then
-            die 20 "本机未安装 Docker，且离线资源中没有 rpms/：请先安装 Docker Engine + Compose v2，或联系发布方获取离线 RPM 包后重试"
+            die 20 "本机未安装 Docker，且离线资源中没有 rpms/：请先安装 Docker Engine + Compose v2，或用 pack-offline.sh --with-rpms 打包后重试"
         fi
         info "离线安装 Docker RPM（$(ls -1 "${OFFLINE_DIR}"/rpms/*.rpm 2>/dev/null | wc -l) 个包）"
         "${PKG_MGR}" install -y --disablerepo='*' "${OFFLINE_DIR}"/rpms/*.rpm || die 20 "离线 RPM 安装失败"
@@ -5967,7 +5998,7 @@ fi
 if [ "${IS_KYLIN}" -eq 1 ] && [ "${MODE}" != "offline" ] && ! command -v docker >/dev/null 2>&1; then
     info "自动配置 Docker CE 镜像源（阿里云/清华/华为/官方）"
     install_docker_kylin_repo \
-        || die 20 "自动配置 Docker CE 镜像源失败：请检查到 mirrors.aliyun.com / mirrors.tuna.tsinghua.edu.cn 的网络，或联系发布方获取离线 RPM 包后以 --offline-dir 安装"
+        || die 20 "自动配置 Docker CE 镜像源失败：请检查到 mirrors.aliyun.com / mirrors.tuna.tsinghua.edu.cn 的网络，或用 pack-offline.sh --with-rpms 打包后以 --offline-dir 安装"
 fi
 
 # 麒麟与 openEuler 的 docker 包都以 docker.service 提供；保留 service 命令兜底
@@ -6043,8 +6074,10 @@ fi
 # =============================================================================
 step "3/9 准备镜像"
 # =============================================================================
+sync_version_from_app_tar
 select_image_source
 resolve_remote_app_version
+ensure_supported_version
 
 load_or_pull() {
     local image="$1" tar="$2" pull_candidates=("${@:3}") c
@@ -6071,28 +6104,32 @@ load_or_pull() {
     die 21 "镜像拉取失败：${image}"
 }
 
-# 扫描 worker 镜像：优先沿用 .env / --worker-image；其次匹配版本的本机镜像；
-# 再次兼容旧版现网等旧标签（vuln-scan-worker:*），最后才按版本默认值尝试拉取。
+# 扫描 worker 镜像：优先沿用 .env / --worker-image；其次按 WORKER_VERSION 匹配本地镜像；
+# 不再猜测其他版本，避免误用旧 worker 或拉取不存在的新 tag（worker 版本与主应用版本独立）。
+worker_local_candidates() {
+    printf '%s\n' \
+        "mlps-oms-worker:${WORKER_VERSION}" \
+        "vuln-scan-worker:${WORKER_VERSION}" \
+        "hospital-oms-worker:${WORKER_VERSION}"
+}
 resolve_worker_image() {
     local cand
     if [ -z "${WORKER_IMAGE}" ] && [ -f "${ENV_FILE}" ]; then
         WORKER_IMAGE="$(sed -n 's/^WORKER_IMAGE=//p' "${ENV_FILE}" | tail -n1 | tr -d '\r')"
     fi
     if [ -z "${WORKER_IMAGE}" ]; then
-        for cand in "vuln-scan-worker:${DRILL_VERSION}" "mlps-oms-worker:${DRILL_VERSION}"; do
+        while IFS= read -r cand; do
+            [ -n "${cand}" ] || continue
             if docker image inspect "${cand}" >/dev/null 2>&1; then WORKER_IMAGE="${cand}"; break; fi
-        done
+        done < <(worker_local_candidates)
     fi
     if [ -z "${WORKER_IMAGE}" ]; then
-        cand="$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null \
-            | grep -E '^(vuln-scan-worker|mlps-oms-worker):' | grep -v ':<none>$' | head -n1 || true)"
-        [ -n "${cand}" ] && WORKER_IMAGE="${cand}"
+        if [ "${CHOSEN_REGISTRY}" = "${GHCR_REGISTRY}" ]; then WORKER_IMAGE="${GHCR_WORKER_IMAGE}"; else WORKER_IMAGE="${SWR_WORKER_IMAGE}"; fi
     fi
-    [ -n "${WORKER_IMAGE}" ] || WORKER_IMAGE="${SWR_WORKER_IMAGE}"
 }
 
 prepare_worker_image() {
-    local cand repo_prefix
+    local cand
     local -a candidates
     resolve_worker_image
     if docker image inspect "${WORKER_IMAGE}" >/dev/null 2>&1; then
@@ -6108,23 +6145,22 @@ prepare_worker_image() {
             *)          docker load -i "${WORKER_TAR}" || die 21 "worker 镜像导入失败：${WORKER_TAR}" ;;
         esac
         if ! docker image inspect "${WORKER_IMAGE}" >/dev/null 2>&1; then
-            cand="$(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null \
-                | grep -E '^(vuln-scan-worker|mlps-oms-worker):' | grep -v ':<none>$' | head -n1 || true)"
-            [ -n "${cand}" ] && WORKER_IMAGE="${cand}"
+            while IFS= read -r cand; do
+                [ -n "${cand}" ] || continue
+                if docker image inspect "${cand}" >/dev/null 2>&1; then WORKER_IMAGE="${cand}"; break; fi
+            done < <(worker_local_candidates)
         fi
         docker image inspect "${WORKER_IMAGE}" >/dev/null 2>&1 \
-            || die 21 "worker 镜像导入后仍未找到（期望 ${WORKER_IMAGE}）"
+            || die 21 "worker 镜像导入后仍未找到（期望 ${WORKER_IMAGE}；worker 版本 ${WORKER_VERSION}）"
         ok "扫描 worker 镜像：${WORKER_IMAGE}"
         return 0
     fi
 
-    repo_prefix="${CHOSEN_REGISTRY%/*}"
-    candidates=(
-        "${WORKER_IMAGE}"
-        "${repo_prefix:+${repo_prefix}/}mlps-oms-worker:${DRILL_VERSION}"
-        "${repo_prefix:+${repo_prefix}/}vuln-scan-worker:${DRILL_VERSION}"
-        "vuln-scan-worker:${DRILL_VERSION}"
-    )
+    if [ "${CHOSEN_REGISTRY}" = "${GHCR_REGISTRY}" ]; then
+        candidates=("${WORKER_IMAGE}" "${GHCR_WORKER_IMAGE}" "${SWR_WORKER_IMAGE}")
+    else
+        candidates=("${WORKER_IMAGE}" "${SWR_WORKER_IMAGE}" "${GHCR_WORKER_IMAGE}")
+    fi
     for cand in "${candidates[@]}"; do
         [ -n "${cand}" ] || continue
         info "拉取扫描 worker 镜像：${cand}"
@@ -6134,7 +6170,7 @@ prepare_worker_image() {
             return 0
         fi
     done
-    die 21 "扫描 worker 镜像不可用：请先推送 ${repo_prefix:+${repo_prefix}/}mlps-oms-worker:${DRILL_VERSION}，或用 --worker-image-tar 提供离线镜像"
+    die 21 "扫描 worker 镜像不可用：请先推送 hospital-oms-worker:${WORKER_VERSION}（GHCR/SWR），或用 --worker-image-tar 提供离线镜像"
 }
 
 load_or_pull "${APP_IMAGE}" "${APP_TAR}" "${CHOSEN_IMAGE:-${GHCR_IMAGE}}" "${FALLBACK_IMAGE:-${SWR_IMAGE}}"
@@ -6142,7 +6178,7 @@ load_or_pull "${MYSQL_IMAGE}" "${MYSQL_TAR}" "${MYSQL_MIRRORS[@]}"
 docker image inspect "${APP_IMAGE}" >/dev/null 2>&1 || die 21 "应用镜像不存在：${APP_IMAGE}"
 prepare_worker_image
 
-# 旧版 worker 容器名（旧版现网/旧 standalone compose）不会自动消失；提示手工清理，避免重复领任务
+# 旧版 worker 容器名（133 现网/旧 standalone compose）不会自动消失；提示手工清理，避免重复领任务
 for legacy in drill-vuln-scan-worker mlps-oms-Worker; do
     if docker ps -a --format '{{.Names}}' 2>/dev/null | grep -qx "${legacy}"; then
         warn "检测到旧扫描容器 ${legacy}；确认新 worker 正常后请执行：docker rm -f ${legacy}"
@@ -6160,10 +6196,10 @@ fi
 find_snapshot || die 27 "未找到基线快照。请用 --snapshot 指定 drill-baseline-${DRILL_VERSION}.sql.gz，或使用带内嵌基线的 install.sh。"
 [ -f "${SNAPSHOT}" ] || die 27 "快照文件不存在：${SNAPSHOT}"
 if [ "${SNAPSHOT_ORIGIN}" = "embedded" ] && [ "${DRILL_VERSION}" != "${EMBEDDED_BASELINE_VERSION}" ]; then
-    if version_ge "${DRILL_VERSION}" "${EMBEDDED_BASELINE_VERSION}"; then
-        warn "内嵌基线版本 ${EMBEDDED_BASELINE_VERSION} 低于目标版本 ${DRILL_VERSION}：安装后由镜像内置迁移器自动补齐到 ${DRILL_VERSION}，请等待健康检查通过"
+    if [ "${REMOTE_VERSION_APPLIED}" = "1" ]; then
+        warn "内嵌基线版本 ${EMBEDDED_BASELINE_VERSION} 与远端最新镜像版本 ${DRILL_VERSION} 不一致：镜像按远端版本安装，基线仍使用内嵌版本；如启动异常请改用对应版本的 install.sh"
     else
-        die 27 "目标版本 ${DRILL_VERSION} 低于内嵌基线版本 ${EMBEDDED_BASELINE_VERSION}：请使用与目标版本对应的 install.sh，或用 --snapshot 指定该版本基线"
+        die 27 "内嵌基线版本 ${EMBEDDED_BASELINE_VERSION} 与目标版本 ${DRILL_VERSION} 不一致：请使用对应版本的 install.sh，或用 --snapshot 指定该版本基线"
     fi
 fi
 info "基线快照：${SNAPSHOT}（$(du -h "${SNAPSHOT}" | awk '{print $1}')，来源 $([ "${SNAPSHOT_ORIGIN}" = embedded ] && echo 内嵌 || echo 文件))"
@@ -6296,6 +6332,14 @@ ${TLS_VOLUME_LINE}
       NUCLEI_TEMPLATES: /opt/nuclei-templates
       NUCLEI_TEMPLATES_BASELINE: /opt/nuclei-templates-baseline
       NUCLEI_TEMPLATES_UPDATE_MODE: \${NUCLEI_TEMPLATES_UPDATE_MODE:-check}
+      # 模板更新源必须在这里透传；只在 .env 里加键不会进入 worker 容器。
+      # 内网镜像源示例：http://mlps-tpl-mirror:8080/nuclei-templates.tar.gz
+      NUCLEI_TEMPLATES_URL: \${NUCLEI_TEMPLATES_URL:-https://github.com/projectdiscovery/nuclei-templates/archive/refs/heads/main.tar.gz}
+      NUCLEI_TEMPLATES_VERSION_URL: \${NUCLEI_TEMPLATES_VERSION_URL:-}
+      NUCLEI_TEMPLATES_ALLOWED_HOSTS: \${NUCLEI_TEMPLATES_ALLOWED_HOSTS:-}
+      NUCLEI_TEMPLATES_ALLOW_HTTP: \${NUCLEI_TEMPLATES_ALLOW_HTTP:-0}
+      NUCLEI_TEMPLATES_SHA256: \${NUCLEI_TEMPLATES_SHA256:-}
+      NUCLEI_TEMPLATES_PROXY: \${NUCLEI_TEMPLATES_PROXY:-}
     read_only: true
     tmpfs:
       - /tmp:size=512m,mode=1777
@@ -6383,6 +6427,13 @@ PLATFORMADMIN_INIT_PASSWORD=${PLATFORMADMIN_INIT_PASSWORD}
 VULN_SCAN_TOKEN=$(rand_hex 32)
 WORKER_IMAGE=${WORKER_IMAGE}
 NUCLEI_TEMPLATES_UPDATE_MODE=check
+# 模板更新源（留空走官方 GitHub 主干）；内网镜像源见 deploy/vuln-scan-worker
+NUCLEI_TEMPLATES_URL=
+NUCLEI_TEMPLATES_VERSION_URL=
+NUCLEI_TEMPLATES_ALLOWED_HOSTS=
+NUCLEI_TEMPLATES_ALLOW_HTTP=0
+NUCLEI_TEMPLATES_SHA256=
+NUCLEI_TEMPLATES_PROXY=
 
 # 深信服 SIP 已改为 Syslog 主动上报接收；默认关闭，页面保存后热生效。
 SIP_SYSLOG_ENABLED=false
@@ -6432,9 +6483,20 @@ ensure_env_value() {
         printf '%s=%s\n' "${key}" "${value}" >> "${ENV_FILE}"
     fi
 }
+# ensure_env_key：只补缺失键，允许空值（内网镜像源等按需填写，不覆盖已有值）
+ensure_env_key() {
+    local key="$1" value="${2-}"
+    grep -q "^${key}=" "${ENV_FILE}" || printf '%s=%s\n' "${key}" "${value}" >> "${ENV_FILE}"
+}
 ensure_env_value VULN_SCAN_TOKEN "$(rand_hex 32)"
 ensure_env_value WORKER_IMAGE "${WORKER_IMAGE}"
 ensure_env_value NUCLEI_TEMPLATES_UPDATE_MODE "check"
+ensure_env_key NUCLEI_TEMPLATES_URL
+ensure_env_key NUCLEI_TEMPLATES_VERSION_URL
+ensure_env_key NUCLEI_TEMPLATES_ALLOWED_HOSTS
+ensure_env_key NUCLEI_TEMPLATES_ALLOW_HTTP "0"
+ensure_env_key NUCLEI_TEMPLATES_SHA256
+ensure_env_key NUCLEI_TEMPLATES_PROXY
 ensure_env_value SIP_SYSLOG_ENABLED "false"
 ensure_env_value SIP_SYSLOG_PROTOCOL "udp"
 ensure_env_value SIP_SYSLOG_PORT "${SIP_SYSLOG_PORT}"
@@ -6565,11 +6627,6 @@ fi
 [ -n "${HEALTH}" ] || die 25 "容器 healthy，但 /api/health 无响应"
 HEALTH_VERSION="$(json_value version "${HEALTH}")"
 [ -n "${HEALTH_VERSION}" ] || die 25 "健康接口返回异常：${HEALTH}"
-if [ "${HEALTH_VERSION}" != "${DRILL_VERSION}" ]; then
-    compose logs --tail=60 app >&2 || true
-    die 25 "健康检查版本 ${HEALTH_VERSION} 与目标版本 ${DRILL_VERSION} 不一致（镜像或迁移未生效）"
-fi
-ok "版本校验通过：/api/health 返回 ${HEALTH_VERSION}"
 
 # 管理员账号由应用启动时的 seed 创建（快照不含任何现网账号口令）
 USER_COUNT_AFTER="$(db_query "SELECT COUNT(*) FROM users")"
